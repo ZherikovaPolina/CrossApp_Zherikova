@@ -589,3 +589,94 @@ rm -f src/Api/data/app.db src/Api/data/app.db-shm src/Api/data/app.db-wal
 
 dotnet ef database update --project src/Infrastructure --startup-project src/Api
 ```
+## Лабораторна робота 12 — Blazor-клієнт
+
+Для створення браузерного інтерфейсу додано проєкт `src/Web`
+на основі Blazor Web App (.NET 10) у режимі Interactive Server
+із глобальною інтерактивністю.
+
+У цьому режимі C#-код інтерактивних компонентів виконується
+на сервері Web, а браузер отримує оновлення інтерфейсу
+через з'єднання SignalR.
+
+Взаємодія Web з Api здійснюється через HTTP-запити та JSON.
+Web не має прямого доступу до SQLite та не залежить
+від Infrastructure. Бізнес-логіка залишається на стороні
+Api та Core.
+
+### Запуск проєкту
+
+Для роботи застосунку необхідно запустити два процеси
+в окремих терміналах.
+
+Термінал 1 — Api:
+
+```bash
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+Термінал 2 — Web:
+
+```bash
+dotnet run --project src/Web --urls http://localhost:5090
+```
+
+### Адреси застосунків
+
+| Застосунок | Адреса |
+|---|---|
+| Api | http://localhost:5080 |
+| Web | http://localhost:5090 |
+| Список замовлень | http://localhost:5090/orders |
+| Створення замовлення | http://localhost:5090/orders/new |
+| Scalar | http://localhost:5080/scalar/v1 |
+
+### Конфігурація
+
+У файлі `src/Web/appsettings.json` задано базову адресу Api:
+
+```json
+"Api": {
+  "BaseUrl": "http://localhost:5080"
+}
+```
+
+Для виконання HTTP-запитів використовується типізований
+`OrdersApiClient`, зареєстрований через `AddHttpClient<T>`.
+Базова адреса отримується з конфігурації.
+
+У файлі `src/Api/appsettings.json` задано дозволений
+origin для CORS:
+
+```json
+"Cors": {
+  "WebOrigin": "http://localhost:5090"
+}
+```
+
+CORS необхідний для запитів із браузера до іншого origin,
+зокрема у режимі WebAssembly. У режимі Interactive Server
+HTTP-запити до Api виконуються на сервері Web, тому
+браузерні обмеження CORS на них не поширюються.
+
+### Реалізовані можливості
+
+- Перегляд списку замовлень із датою, статусом та сумою.
+- Створення та редагування замовлень.
+- Динамічне додавання та видалення товарних рядків.
+- Клієнтська валідація за допомогою DataAnnotations.
+- Відображення серверних помилок валідації HTTP 400.
+- Обробка HTTP 404 для неіснуючого замовлення.
+- Обробка недоступності Api.
+- Збереження даних у SQLite через Api.
+
+### Скріншот списку замовлень
+
+![Список замовлень у Blazor Web App](docs/screenshots/lab12-orders.png)
+
+### Збірка та тестування
+
+```bash
+dotnet build
+dotnet test
+```
