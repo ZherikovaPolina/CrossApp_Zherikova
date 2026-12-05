@@ -142,7 +142,6 @@ private async Task SaveChangesWithConflictHandlingAsync(
         return true;
     }
 
-    // Перетворення persistence-моделі на доменну
     private static Order ToDomain(OrderRow row)
     {
         var lines = row.Lines
@@ -165,7 +164,6 @@ private async Task SaveChangesWithConflictHandlingAsync(
         return Order.FromDto(dto);
     }
 
-    // Перетворення доменної моделі на persistence-модель
     private static OrderRow ToRow(Order order)
     {
         return new OrderRow
