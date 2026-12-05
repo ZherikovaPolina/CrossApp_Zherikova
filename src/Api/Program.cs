@@ -3,7 +3,7 @@ using Core;
 using Core.Abstractions;
 using Microsoft.AspNetCore.Diagnostics;
 using Scalar.AspNetCore;
-using Api.Contracts;
+using Contracts;
 using Api.Validation;
 using FluentValidation;
 using Api.ExceptionHandling;

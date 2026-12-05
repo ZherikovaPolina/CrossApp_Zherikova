@@ -1,4 +1,5 @@
-using Api.Contracts;
+using Contracts;
+using Api.Mappers;
 using Core.Abstractions;
 using Core.Domain;
 using Api.Validation;
@@ -12,11 +13,13 @@ public static class OrderEndpoints
         var group = app.MapGroup("/api/orders")
             .WithTags("Orders");
 
-        // GET: список замовлень із пагінацією та пошуком
+// GET: список замовлень із пагінацією, пошуком та сортуванням
 group.MapGet("/", async (
     int? page,
     int? pageSize,
     string? search,
+    string? sortBy,
+    string? sortDir,
     IOrderStore store,
     CancellationToken ct) =>
 {
@@ -35,39 +38,89 @@ group.MapGet("/", async (
             });
     }
 
+    string sortField = sortBy?.Trim().ToLowerInvariant() ?? "id";
+    string direction = sortDir?.Trim().ToLowerInvariant() ?? "asc";
+
+    if (sortField is not ("id" or "customer" or "date" or "total"))
+    {
+        return Results.ValidationProblem(
+            new Dictionary<string, string[]>
+            {
+                ["sortBy"] =
+                [
+                    "Допустимі значення: id, customer, date, total."
+                ]
+            });
+    }
+
+    if (direction is not ("asc" or "desc"))
+    {
+        return Results.ValidationProblem(
+            new Dictionary<string, string[]>
+            {
+                ["sortDir"] =
+                [
+                    "Допустимі значення: asc або desc."
+                ]
+            });
+    }
+    // TEMP: перевірка скасування запиту
+await Task.Delay(5000, ct);
+
     var orders = await store.ListAsync(ct);
 
     var query = orders.AsEnumerable();
 
     if (!string.IsNullOrWhiteSpace(search))
-{
-    string term = search.Trim();
+    {
+        string term = search.Trim();
 
-    query = query.Where(o =>
-        o.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-        o.CustomerId.Contains(term, StringComparison.OrdinalIgnoreCase));
-}
+        query = query.Where(o =>
+            o.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            o.CustomerId.Contains(term, StringComparison.OrdinalIgnoreCase));
+    }
 
     var filtered = query.ToList();
 
     int total = filtered.Count;
 
-    var items = filtered
-        .OrderBy(o => o.Id)
+    var sorted = (sortField, direction) switch
+    {
+        ("customer", "asc") => filtered.OrderBy(
+            o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
+
+        ("customer", "desc") => filtered.OrderByDescending(
+            o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
+
+        ("date", "asc") => filtered.OrderBy(o => o.CreatedAt),
+
+        ("date", "desc") => filtered.OrderByDescending(o => o.CreatedAt),
+
+        ("total", "asc") => filtered.OrderBy(o => o.Total),
+
+        ("total", "desc") => filtered.OrderByDescending(o => o.Total),
+
+        ("id", "desc") => filtered.OrderByDescending(o => o.Id),
+
+        _ => filtered.OrderBy(o => o.Id)
+    };
+
+    var items = sorted
+        .ThenBy(o => o.Id)
         .Skip((int)Math.Min(
             ((long)currentPage - 1) * currentPageSize,
             int.MaxValue))
         .Take(currentPageSize)
-        .Select(o => OrderDto.FromDomain(o))
+        .Select(o => OrderMapper.FromDomain(o))
         .ToList();
 
-    return Results.Ok(new
-    {
-        items,
-        total
-    });
+    return Results.Ok(new OrdersListResponse
+{
+    Items = items,
+    Total = total
+});
 })
-.Produces(StatusCodes.Status200OK)
+.Produces<OrdersListResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem();
 
         // GET: замовлення за ID
@@ -76,11 +129,13 @@ group.MapGet("/", async (
             IOrderStore store,
             CancellationToken ct) =>
         {
+            // TEMP: перевірка скасування запиту
+await Task.Delay(5000, ct);
             var order = await store.GetByIdAsync(id, ct);
 
             return order is null
                 ? Results.NotFound()
-               : Results.Ok(OrderDto.FromDomain(order));
+               : Results.Ok(OrderMapper.FromDomain(order));
         })
         .Produces<OrderDto>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound);
@@ -97,7 +152,7 @@ group.MapGet("/", async (
 
             return Results.Created(
     $"/api/orders/{order.Id}",
-    OrderDto.FromDomain(order));
+    OrderMapper.FromDomain(order));
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>()
 .Produces<OrderDto>(StatusCodes.Status201Created)
@@ -122,7 +177,7 @@ group.MapGet("/", async (
 
             await store.UpdateAsync(replacement, ct);
 
-            return Results.Ok(OrderDto.FromDomain(replacement));
+            return Results.Ok(OrderMapper.FromDomain(replacement));
         })
 .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>()
 .Produces<OrderDto>(StatusCodes.Status200OK)
@@ -144,7 +199,7 @@ group.MapPost("/{id}/confirm", async (
 
     await store.UpdateAsync(order, ct);
 
-    return Results.Ok(OrderDto.FromDomain(order));
+    return Results.Ok(OrderMapper.FromDomain(order));
 })
 .Produces<OrderDto>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound)
@@ -174,14 +229,12 @@ group.MapPost("/{id}/confirm", async (
             var order = await store.GetByIdAsync(id, ct);
 
             return order is null
-                ? Results.NotFound()
-                : Results.Ok(new
-                {
-                    orderId = order.Id,
-                    total = order.Total
-                });
+    ? Results.NotFound()
+    : Results.Ok(new OrderTotalResponse(
+        order.Id,
+        order.Total));
         })
-        .Produces(StatusCodes.Status200OK)
+        .Produces<OrderTotalResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound);
     }
 

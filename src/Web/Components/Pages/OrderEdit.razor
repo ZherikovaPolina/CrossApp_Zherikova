@@ -5,7 +5,7 @@
 @using Web.Services
 @using System.ComponentModel.DataAnnotations
 @using System.Text.RegularExpressions
-
+@implements IDisposable
 @inject OrdersApiClient Api
 @inject NavigationManager Navigation
 
@@ -192,6 +192,8 @@ else if (editContext is not null)
     public string? Id { get; set; }
 
     private SaveOrderModel model = new();
+    private CancellationTokenSource? loadCts;
+private bool disposed;
 
     private EditContext? editContext;
     private ValidationMessageStore? messages;
@@ -211,83 +213,133 @@ else if (editContext is not null)
             : "Створення замовлення";
 
     protected override async Task OnParametersSetAsync()
+{
+    if (disposed)
+        return;
+
+    // Скасування попереднього запиту
+    loadCts?.Cancel();
+
+    var cts = new CancellationTokenSource();
+    loadCts = cts;
+
+    var ct = cts.Token;
+
+    isLoading = true;
+    loadError = null;
+    saveError = null;
+
+    editContext = null;
+    messages = null;
+
+    try
     {
-        isLoading = true;
-        loadError = null;
-        saveError = null;
+        SaveOrderModel loadedModel;
 
-        editContext = null;
-        messages = null;
-
-        try
+        if (IsEdit)
         {
-            if (IsEdit)
-            {
-                var order = await Api.FindAsync(Id!);
+            var order = await Api.FindAsync(Id!, ct);
 
-                if (order is null)
+            ct.ThrowIfCancellationRequested();
+
+            if (order is null)
+            {
+                if (!disposed && ReferenceEquals(loadCts, cts))
                 {
                     loadError = "Замовлення не знайдено.";
-                    return;
                 }
 
-                model = new SaveOrderModel
-                {
-                    Customer = order.CustomerId,
-                    CreatedAt = order.CreatedAt,
-
-                    Lines = order.Lines.Select(line =>
-                        new OrderLineModel
-                        {
-                            ProductId = line.ProductId,
-                            Name = line.Name,
-                            Price = line.Price,
-                            Quantity = line.Quantity
-                        }).ToList()
-                };
+                return;
             }
-            else
+
+            loadedModel = new SaveOrderModel
             {
-                model = new SaveOrderModel
-                {
-                    CreatedAt = DateTimeOffset.Now,
-                    Lines = [new OrderLineModel()]
-                };
-            }
+                Customer = order.CustomerId,
+                CreatedAt = order.CreatedAt,
 
-            editContext = new EditContext(model);
-
-messages = new ValidationMessageStore(
-    editContext);
-
-editContext.OnFieldChanged += (_, args) =>
-{
-    messages?.Clear(args.FieldIdentifier);
-    editContext?.NotifyValidationStateChanged();
-};
-
+                Lines = order.Lines.Select(line =>
+                    new OrderLineModel
+                    {
+                        ProductId = line.ProductId,
+                        Name = line.Name,
+                        Price = line.Price,
+                        Quantity = line.Quantity
+                    }).ToList()
+            };
         }
-        catch (HttpRequestException)
+        else
+        {
+            loadedModel = new SaveOrderModel
+            {
+                CreatedAt = DateTimeOffset.Now,
+                Lines = [new OrderLineModel()]
+            };
+        }
+
+        ct.ThrowIfCancellationRequested();
+
+        if (disposed || !ReferenceEquals(loadCts, cts))
+            return;
+
+        model = loadedModel;
+
+        editContext = new EditContext(model);
+
+        messages = new ValidationMessageStore(
+            editContext);
+
+        editContext.OnFieldChanged += (_, args) =>
+        {
+            messages?.Clear(args.FieldIdentifier);
+            editContext?.NotifyValidationStateChanged();
+        };
+    }
+    catch (OperationCanceledException)
+        when (ct.IsCancellationRequested)
+    {
+        Console.WriteLine(
+            "[OrderEdit] Завантаження скасовано.");
+    }
+    catch (OperationCanceledException)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
+        {
+            loadError =
+                "Перевищено час очікування відповіді Api.";
+        }
+    }
+    catch (HttpRequestException)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
         {
             loadError =
                 "Не вдалося отримати замовлення. " +
                 "Перевірте, чи працює Api.";
         }
-        catch (TaskCanceledException)
-        {
-            loadError =
-                "Перевищено час очікування відповіді Api.";
-        }
-        catch (System.Text.Json.JsonException)
+    }
+    catch (System.Text.Json.JsonException)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
         {
             loadError =
                 "Не вдалося прочитати відповідь Api.";
         }
-        finally
-        {
-            isLoading = false;
-        }
     }
+    finally
+    {
+        if (ReferenceEquals(loadCts, cts))
+        {
+            loadCts = null;
+
+            if (!disposed)
+            {
+                isLoading = false;
+            }
+        }
+
+        cts.Dispose();
+    }
+}
 
     private void AddLine()
     {
@@ -490,4 +542,9 @@ editContext.OnFieldChanged += (_, args) =>
             model,
             modelProperty?.Name ?? string.Empty);
     }
+    public void Dispose()
+{
+    disposed = true;
+    loadCts?.Cancel();
+}
 }

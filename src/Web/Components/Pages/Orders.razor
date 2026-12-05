@@ -1,11 +1,20 @@
 @page "/orders"
-@using Web.Contracts
+@using global::Contracts
 @using Web.Services
+@using Microsoft.JSInterop
+@implements IDisposable
 @inject OrdersApiClient Api
+@inject IJSRuntime JS
 
 <PageTitle>Замовлення</PageTitle>
 
 <h1>Замовлення</h1>
+@if (deleteError is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        @deleteError
+    </div>
+}
 
 <div class="mb-3 d-flex gap-2">
     <a class="btn btn-primary" href="/orders/new">
@@ -14,9 +23,73 @@
 
     <button class="btn btn-outline-secondary"
             @onclick="LoadAsync"
-            disabled="@isLoading">
+            disabled="@(isLoading || isDeleting)">
         Оновити
     </button>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+
+            <div class="col-md-4">
+                <label class="form-label">Пошук</label>
+
+                <input type="text"
+                       class="form-control"
+                       placeholder="Ім'я клієнта або ID"
+                       @bind="searchInput"
+                       disabled="@(isLoading || isDeleting)" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Сортувати за</label>
+
+                <select class="form-select"
+                        @bind="sortByInput"
+                        disabled="@(isLoading || isDeleting)">
+
+                    <option value="id">ID</option>
+                    <option value="customer">Клієнтом</option>
+                    <option value="date">Датою створення</option>
+                    <option value="total">Сумою</option>
+
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Порядок</label>
+
+                <select class="form-select"
+                        @bind="sortDirInput"
+                        disabled="@(isLoading || isDeleting)">
+
+                    <option value="asc">За зростанням</option>
+                    <option value="desc">За спаданням</option>
+
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+
+                <button type="button"
+                        class="btn btn-primary"
+                        @onclick="ApplyFiltersAsync"
+                        disabled="@(isLoading || isDeleting)">
+                    Застосувати
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        @onclick="ResetFiltersAsync"
+                        disabled="@(isLoading || isDeleting)">
+                    Скинути
+                </button>
+
+            </div>
+
+        </div>
+    </div>
 </div>
 
 @if (isLoading)
@@ -39,8 +112,17 @@ else if (error is not null)
 else if (orders.Count == 0)
 {
     <div class="alert alert-info">
-        Замовлень поки немає.
-        Створіть перше замовлення.
+        @if (!string.IsNullOrWhiteSpace(search))
+        {
+            <span>За вашим запитом нічого не знайдено.</span>
+        }
+        else
+        {
+            <span>
+                Замовлень поки немає.
+                Створіть перше замовлення.
+            </span>
+        }
     </div>
 }
 else
@@ -72,7 +154,7 @@ else
                         <td>@order.CustomerId</td>
 
                         <td>
-                            @order.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                            @(order.CreatedAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")
                         </td>
 
                         <td>@GetStatusName(order.Status)</td>
@@ -91,11 +173,20 @@ else
                         </td>
 
                         <td>
-                            <a class="btn btn-sm btn-outline-primary"
-                               href="@($"/orders/{order.Id}/edit")">
-                                Редагувати
-                            </a>
-                        </td>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary"
+           href="@($"/orders/{order.Id}/edit")">
+            Редагувати
+        </a>
+
+        <button type="button"
+                class="btn btn-sm btn-outline-danger"
+                disabled="@(isLoading || isDeleting)"
+                @onclick="() => DeleteAsync(order)">
+            Видалити
+        </button>
+    </div>
+</td>
                     </tr>
                 }
             </tbody>
@@ -105,7 +196,7 @@ else
     <div class="d-flex align-items-center gap-3">
         <button class="btn btn-outline-secondary"
                 @onclick="PreviousPageAsync"
-                disabled="@(currentPage <= 1 || isLoading)">
+                disabled="@(currentPage <= 1 || isLoading || isDeleting)">
             Попередня
         </button>
 
@@ -115,22 +206,35 @@ else
 
         <button class="btn btn-outline-secondary"
                 @onclick="NextPageAsync"
-                disabled="@(currentPage >= TotalPages || isLoading)">
+                disabled="@(currentPage >= TotalPages || isLoading || isDeleting)">
             Наступна
         </button>
     </div>
 }
 
 @code {
-    private List<OrderModel> orders = [];
+    private List<OrderDto> orders = [];
     private Dictionary<string, decimal> totals = new();
+    private CancellationTokenSource? loadCts;
+private bool disposed;
 
     private bool isLoading = true;
-    private string? error;
+private bool isDeleting;
+
+private string? error;
+private string? deleteError;
 
     private int currentPage = 1;
     private const int PageSize = 20;
     private int totalCount;
+
+    private string searchInput = "";
+private string sortByInput = "id";
+private string sortDirInput = "asc";
+
+private string search = "";
+private string sortBy = "id";
+private string sortDir = "asc";
 
     private int TotalPages =>
         Math.Max(1, (int)Math.Ceiling(
@@ -141,62 +245,194 @@ else
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+   private async Task LoadAsync()
+{
+    if (disposed)
+        return;
+
+    loadCts?.Cancel();
+
+    var cts = new CancellationTokenSource();
+    loadCts = cts;
+
+    var ct = cts.Token;
+
+    isLoading = true;
+    error = null;
+
+    int requestedPage = currentPage;
+
+    try
     {
-        isLoading = true;
-        error = null;
+        var result = await Api.ListAsync(
+            requestedPage,
+            PageSize,
+            ct: ct,
+            search: search,
+            sortBy: sortBy,
+            sortDir: sortDir);
 
-        try
+        ct.ThrowIfCancellationRequested();
+
+        int pages = Math.Max(1, (int)Math.Ceiling(
+            result.Total / (double)PageSize));
+
+        if (requestedPage > pages)
         {
-            var result = await Api.ListAsync(
-                currentPage,
-                PageSize);
+            requestedPage = pages;
 
-            totalCount = result.Total;
+            result = await Api.ListAsync(
+                requestedPage,
+                PageSize,
+                ct: ct,
+                search: search,
+                sortBy: sortBy,
+                sortDir: sortDir);
 
-            if (currentPage > TotalPages)
+            ct.ThrowIfCancellationRequested();
+        }
+
+        var loadedTotals = new Dictionary<string, decimal>();
+
+        foreach (var order in result.Items)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var response = await Api.GetTotalAsync(
+                order.Id, ct);
+
+            if (response is not null)
             {
-                currentPage = TotalPages;
-
-                result = await Api.ListAsync(
-                    currentPage,
-                    PageSize);
-
-                totalCount = result.Total;
-            }
-
-            orders = result.Items;
-            totals.Clear();
-
-            foreach (var order in orders)
-            {
-                var response = await Api.GetTotalAsync(order.Id);
-
-                if (response is not null)
-                {
-                    totals[order.Id] = response.Total;
-                }
+                loadedTotals[order.Id] = response.Total;
             }
         }
-        catch (HttpRequestException ex)
+
+        ct.ThrowIfCancellationRequested();
+
+        if (!disposed && ReferenceEquals(loadCts, cts))
+        {
+            currentPage = requestedPage;
+            totalCount = result.Total;
+            orders = result.Items;
+            totals = loadedTotals;
+        }
+    }
+    catch (OperationCanceledException)
+        when (ct.IsCancellationRequested)
+    {
+        Console.WriteLine(
+            "[Orders] Завантаження скасовано.");
+    }
+    catch (OperationCanceledException)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
+        {
+            error = "Перевищено час очікування відповіді Api.";
+        }
+    }
+    catch (HttpRequestException ex)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
         {
             error = ex.StatusCode is null
                 ? "Api недоступний. Перевірте, чи запущено src/Api."
                 : $"Сервер повернув помилку {(int)ex.StatusCode.Value}.";
         }
-        catch (TaskCanceledException)
-        {
-            error = "Перевищено час очікування відповіді Api.";
-        }
-        catch (System.Text.Json.JsonException)
+    }
+    catch (System.Text.Json.JsonException)
+    {
+        if (!disposed && ReferenceEquals(loadCts, cts))
         {
             error = "Не вдалося прочитати відповідь Api.";
         }
-        finally
-        {
-            isLoading = false;
-        }
     }
+    finally
+    {
+        if (ReferenceEquals(loadCts, cts))
+        {
+            loadCts = null;
+
+            if (!disposed)
+            {
+                isLoading = false;
+            }
+        }
+
+        cts.Dispose();
+    }
+}
+
+    private async Task ApplyFiltersAsync()
+{
+    if (isLoading || isDeleting)
+        return;
+
+    search = searchInput.Trim();
+    sortBy = sortByInput;
+    sortDir = sortDirInput;
+
+    currentPage = 1;
+    deleteError = null;
+
+    await LoadAsync();
+}
+
+private async Task ResetFiltersAsync()
+{
+    if (isLoading || isDeleting)
+        return;
+
+    searchInput = "";
+    sortByInput = "id";
+    sortDirInput = "asc";
+
+    await ApplyFiltersAsync();
+}
+
+    private async Task DeleteAsync(OrderDto order)
+{
+    if (isDeleting || isLoading)
+        return;
+
+    isDeleting = true;
+    deleteError = null;
+
+    try
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Видалити замовлення клієнта {order.CustomerId}?");
+
+        if (!confirmed)
+            return;
+
+        var result = await Api.DeleteAsync(order.Id);
+
+        if (!result.Ok)
+        {
+            deleteError = result.Message
+                ?? "Не вдалося видалити замовлення.";
+
+            return;
+        }
+
+        await LoadAsync();
+    }
+    catch (TaskCanceledException)
+    {
+        deleteError =
+            "Перевищено час очікування відповіді Api.";
+    }
+    catch (JSException)
+    {
+        deleteError =
+            "Не вдалося отримати підтвердження видалення.";
+    }
+    finally
+    {
+        isDeleting = false;
+    }
+}
 
     private async Task PreviousPageAsync()
     {
@@ -225,4 +461,9 @@ else
             _ => $"Статус {status}"
         };
     }
+    public void Dispose()
+{
+    disposed = true;
+    loadCts?.Cancel();
+}
 }
