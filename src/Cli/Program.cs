@@ -1328,7 +1328,6 @@ static async Task RunLab8Async()
 
     using var cts = new CancellationTokenSource();
 
-    //cts.CancelAfter(TimeSpan.Zero);
 
     ConsoleCancelEventHandler cancelHandler = (_, e) =>
     {
