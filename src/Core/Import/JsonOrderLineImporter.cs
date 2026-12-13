@@ -9,6 +9,10 @@ namespace Core.Import;
 
 public sealed class JsonOrderLineImporter : IOrderLineImporter
 {
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
     public async Task<IReadOnlyList<OrderLine>> LoadAsync(
         string path,
         CancellationToken ct = default)
@@ -26,15 +30,12 @@ public sealed class JsonOrderLineImporter : IOrderLineImporter
             useAsync: true);
 
         List<OrderLineDto> dtos =
-            await JsonSerializer.DeserializeAsync<List<OrderLineDto>>(
-                stream,
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                },
-                cancellationToken: ct)
-            ?? throw new JsonException(
-                $"Файл {Path.GetFileName(path)} не містить списку рядків замовлення.");
+    await JsonSerializer.DeserializeAsync<List<OrderLineDto>>(
+        stream,
+        Options,
+        cancellationToken: ct)
+    ?? throw new JsonException(
+        $"Файл {Path.GetFileName(path)} не містить списку рядків замовлення.");
 
         var result = new List<OrderLine>(dtos.Count);
 
@@ -85,18 +86,13 @@ public sealed class JsonOrderLineImporter : IOrderLineImporter
             4096,
             useAsync: true);
 
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
         int index = 0;
 
         await foreach (OrderLineDto? dto in
-            JsonSerializer.DeserializeAsyncEnumerable<OrderLineDto>(
-                stream,
-                options,
-                cancellationToken: ct))
+    JsonSerializer.DeserializeAsyncEnumerable<OrderLineDto>(
+        stream,
+        Options,
+        cancellationToken: ct))
         {
             ct.ThrowIfCancellationRequested();
             index++;

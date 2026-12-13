@@ -1,5 +1,5 @@
 
-using Core;
+using System.Runtime.CompilerServices;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
@@ -7,12 +7,16 @@ using Core.Import;
 using Core.Reports;
 using Core.Services;
 using Core.Storage;
-using System.Runtime.CompilerServices;
 
 namespace Core.Tests;
 
 public class Lab8Tests
 {
+    private static readonly string[] ExpectedTopCustomers =
+{
+    "C-BIG",
+    "C-MID"
+};
     // Тест 1. Помилка та незмінність стану
     [Fact]
     public void AddLine_WithNegativeQuantity_Throws_AndKeepsState()
@@ -106,8 +110,8 @@ public class Lab8Tests
             result.Select(x => x.CustomerId).ToArray();
 
         Assert.Equal(
-            new[] { "C-BIG", "C-MID" },
-            actual);
+    ExpectedTopCustomers,
+    actual);
     }
 
     // Тест 5. Скасування асинхронного імпорту
@@ -125,10 +129,10 @@ public class Lab8Tests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => service.ImportAsync(
-                new JsonOrderLineImporter(),
-                order.Id,
-                "any.json",
-                cts.Token));
+    new JsonOrderLineImporter(),
+    order.Id,
+    "any.json",
+    ct: cts.Token));
     }
 
     // Тест 6. Некоректний запис у JSON

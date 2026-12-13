@@ -1,22 +1,22 @@
-using Api.Endpoints;
-using Core;
-using Core.Abstractions;
-using Microsoft.AspNetCore.Diagnostics;
-using Scalar.AspNetCore;
-using Contracts;
-using Api.Validation;
-using FluentValidation;
 using System.Text.Json;
+using Api.Endpoints;
 using Api.ExceptionHandling;
-using Microsoft.Data.Sqlite;
+using Api.Logging;
+using Api.Validation;
+using Contracts;
+using Core.Abstractions;
+using FluentValidation;
 using Infrastructure;
 using Infrastructure.Persistence;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 FluentValidation.ValidatorOptions.Global.LanguageManager.Culture =
     new System.Globalization.CultureInfo("uk");
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy =
         JsonNamingPolicy.CamelCase);
@@ -104,9 +104,10 @@ if (app.Environment.IsDevelopment())
         .Database.Migrate();
 }
 
-app.Logger.LogInformation(
-    "SQLite database path: {DatabasePath}",
-    csb.DataSource);
+if (app.Logger.IsEnabled(LogLevel.Information))
+{
+    ApiLog.DatabasePath(app.Logger, csb.DataSource);
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

@@ -1,4 +1,3 @@
-
 namespace Core.Dto;
 
 public record ProductDto(
@@ -10,5 +9,5 @@ public record ProductDto(
 
     public string Unit { get; init; } = "шт";
 
-    public int Quantity { get; init; } = 0;
+    public int Quantity { get; init; }
 }

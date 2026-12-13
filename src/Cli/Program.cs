@@ -1,20 +1,20 @@
+using System.Diagnostics;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using Cli.Notifications;
 using Core;
 using Core.Abstractions;
-using Core.Dto;
-using Core.Import;
+using Core.Configuration;
 using Core.Domain;
-using Core.Services;
-using Core.Storage;
+using Core.Dto;
 using Core.Events;
-using Cli.Notifications;
+using Core.Import;
 using Core.Notifications;
 using Core.Reports;
-using System.Diagnostics;
-using Core.Configuration;
+using Core.Services;
+using Core.Storage;
 using Microsoft.Extensions.Configuration;
-using System.Reflection;
 
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -62,7 +62,7 @@ Console.WriteLine();
 
 string? reportCommand = args
     .FirstOrDefault(arg =>
-        !arg.StartsWith("--") &&
+        !arg.StartsWith("--", StringComparison.Ordinal) &&
         arg.StartsWith(
             "report-",
             StringComparison.OrdinalIgnoreCase));
@@ -75,7 +75,7 @@ if (reportCommand is not null)
 
 string? inputPath = args
     .FirstOrDefault(arg =>
-        !arg.StartsWith("--") &&
+        !arg.StartsWith("--", StringComparison.Ordinal) &&
         !arg.StartsWith(
             "report-",
             StringComparison.OrdinalIgnoreCase));
@@ -480,6 +480,8 @@ Console.WriteLine("=== Лабораторна робота №5 ===");
 
 IOrderStore baseStore =
     StoreFactory.Create(args);
+
+using var baseStoreResource = baseStore as IDisposable;
 
 bool useCache = args.Contains(
     "--cache",
@@ -1354,11 +1356,11 @@ static async Task RunLab8Async()
         IProgress<int> progress = new ConsoleImportProgress();
 
         int added = await lab8Service.ImportAsync(
-            new JsonOrderLineImporter(),
-            lab8Order.Id,
-            dataPath,
-            cts.Token,
-            progress);
+    new JsonOrderLineImporter(),
+    lab8Order.Id,
+    dataPath,
+    progress: progress,
+    ct: cts.Token);
 
         Console.WriteLine();
         Console.WriteLine("РЕЗУЛЬТАТИ ІМПОРТУ");
@@ -1449,7 +1451,8 @@ static void RunLab9(string[] args)
     string fullPath = options.Storage.ResolveFullPath(
         AppContext.BaseDirectory);
 
-    IOrderStore lab9Store = new FileOrderStore(fullPath);
+    using var lab9StoreResource = new FileOrderStore(fullPath);
+    IOrderStore lab9Store = lab9StoreResource;
 
     Console.WriteLine();
     Console.WriteLine("ФАЙЛОВЕ СХОВИЩЕ");
@@ -1474,14 +1477,16 @@ static void RunLab9(string[] args)
         25000m,
         2);
 
-    IOrderStore testStore = new FileOrderStore(testPath);
+    using var testStoreResource = new FileOrderStore(testPath);
+    IOrderStore testStore = testStoreResource;
     testStore.Add(testOrder);
 
     Console.WriteLine($"Тестовий файл: {testPath}");
     Console.WriteLine($"JSON створено: {File.Exists(testPath)}");
     Console.WriteLine($"Тимчасовий файл залишився: {File.Exists(testPath + ".tmp")}");
 
-    IOrderStore checkStore = new FileOrderStore(testPath);
+    using var checkStoreResource = new FileOrderStore(testPath);
+    IOrderStore checkStore = checkStoreResource;
     Order? savedOrder = checkStore.GetById(testOrder.Id);
 
     Console.WriteLine($"Замовлення прочитано: {savedOrder is not null}");

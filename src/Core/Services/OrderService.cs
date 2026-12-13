@@ -1,5 +1,3 @@
-
-using Core;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
@@ -92,11 +90,11 @@ public sealed class OrderService(
     }
 
     public async Task<int> ImportAsync(
-        IOrderLineImporter importer,
-        string orderId,
-        string path,
-        CancellationToken ct = default,
-        IProgress<int>? progress = null)
+    IOrderLineImporter importer,
+    string orderId,
+    string path,
+    IProgress<int>? progress = null,
+    CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
@@ -229,8 +227,9 @@ public sealed class OrderService(
         TimeSpan timeout,
         CancellationToken userToken = default)
     {
-        if (timeout <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(timeout));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(
+    timeout,
+    TimeSpan.Zero);
 
         using var timeoutCts =
             new CancellationTokenSource();

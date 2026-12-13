@@ -30,6 +30,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+<AnalysisLevel>latest-recommended</AnalysisLevel>
     <UserSecretsId>4a14574e-bf2c-4f1d-bcaf-003a4c19a5b6</UserSecretsId>
   </PropertyGroup>
 
