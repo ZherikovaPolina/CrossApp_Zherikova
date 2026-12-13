@@ -5,31 +5,32 @@
 
 Призначення: оформлення замовлень і підрахунок сум.
 
-## Структура solution
+## Архітектура
+
 ```text
-CrossApp/
-├── CrossApp.sln
-├── README.md
-├── .gitignore
-└── src/
-    ├── Core/
-    │   ├── Core.csproj
-    │   └── EnvironmentInfo.cs
-    └── Cli/
-        ├── Cli.csproj
-        └── Program.cs
+Core           -> не залежить від інших проєктів
+Contracts      -> не залежить від інших проєктів
+Infrastructure -> Core
+Api            -> Core, Infrastructure, Contracts
+Cli            -> Core
+Web            -> Contracts; взаємодія з Api через HTTP
+Core.Tests     -> Core
+Api.Tests      -> Api
 ```
-Залежність між проєктами:
 
-Cli → Core
+Core містить доменні сутності, бізнес-правила та інтерфейси сховищ.
+Infrastructure містить EF Core, AppDbContext, міграції та реалізацію EfOrderStore.
+Api містить HTTP-ендпоінти, мапінг DTO, валідацію, обробку помилок та DI.
+Contracts містить спільні DTO для Api та Web.
+Cli є консольним клієнтом, а Web — браузерним клієнтом.
 
-У проєкті Core на семестр заплановані каталоги:
+Інверсія залежностей реалізована через IOrderStore у Core
+та EfOrderStore в Infrastructure. Конкретна реалізація
+реєструється через DI у Program.cs проєкту Api.
 
-Dto/ — record-типи формату даних;
-
-Domain/ — сутності з поведінкою та інваріантами;
-
-Storage/ — реалізації сховищ.
+Core не залежить від EF Core, ASP.NET Core та Blazor.
+Підрахунок суми замовлення виконується в Core,
+а Web отримує готову суму через HTTP API.
 
 ## Запуск
 Збірка solution:

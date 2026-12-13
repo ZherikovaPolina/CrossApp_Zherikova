@@ -1,4 +1,3 @@
-using Core;
 using Core.Dto;
 
 namespace Core.Domain;
@@ -24,9 +23,9 @@ public sealed class Order
         string customerId)
     {
         Id = id;
-CustomerId = customerId;
-CreatedAt = DateTimeOffset.UtcNow;
-Status = OrderStatus.Draft;
+        CustomerId = customerId;
+        CreatedAt = DateTimeOffset.UtcNow;
+        Status = OrderStatus.Draft;
     }
 
     public static Order Create(string customerId)
@@ -37,14 +36,14 @@ Status = OrderStatus.Draft;
     }
 
     public void SetCreatedAt(DateTimeOffset createdAt)
-{
-    if (createdAt == default)
-        throw new ArgumentException(
-            "Дата створення обов'язкова",
-            nameof(createdAt));
+    {
+        if (createdAt == default)
+            throw new ArgumentException(
+                "Дата створення обов'язкова",
+                nameof(createdAt));
 
-    CreatedAt = createdAt;
-}
+        CreatedAt = createdAt;
+    }
 
     private static Order CreateWithId(
         string id,
@@ -145,7 +144,7 @@ Status = OrderStatus.Draft;
             dto.CustomerId);
 
         if (dto.CreatedAt is { } createdAt)
-    order.SetCreatedAt(createdAt);
+            order.SetCreatedAt(createdAt);
 
         foreach (OrderLineDto line in dto.Lines)
         {

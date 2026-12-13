@@ -6,14 +6,15 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
+
+namespace Api.Tests;
 
 public class ApiExceptionTests
 {
     [Theory]
     [InlineData(true, HttpStatusCode.Conflict)]
     [InlineData(false, HttpStatusCode.InternalServerError)]
-    public async Task Api_Handles_Exceptions_Safely(
+    public async Task ApiHandlesExceptionsSafely(
         bool domainError,
         HttpStatusCode expectedStatus)
     {

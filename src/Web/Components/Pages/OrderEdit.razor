@@ -308,6 +308,13 @@ private bool disposed;
                 "Перевищено час очікування відповіді Api.";
         }
     }
+    catch (ApiProblemException ex)
+{
+    if (!disposed && ReferenceEquals(loadCts, cts))
+    {
+        loadError = ex.Message;
+    }
+}
     catch (HttpRequestException)
     {
         if (!disposed && ReferenceEquals(loadCts, cts))

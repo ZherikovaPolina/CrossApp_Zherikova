@@ -1,20 +1,20 @@
-﻿using System.Text;
+using System.Diagnostics;
+using System.Reflection;
+using System.Text;
 using System.Text.Json;
+using Cli.Notifications;
 using Core;
 using Core.Abstractions;
-using Core.Dto;
-using Core.Import;
+using Core.Configuration;
 using Core.Domain;
-using Core.Services;
-using Core.Storage;
+using Core.Dto;
 using Core.Events;
-using Cli.Notifications;
+using Core.Import;
 using Core.Notifications;
 using Core.Reports;
-using System.Diagnostics;
-using Core.Configuration;
+using Core.Services;
+using Core.Storage;
 using Microsoft.Extensions.Configuration;
-using System.Reflection;
 
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -62,7 +62,7 @@ Console.WriteLine();
 
 string? reportCommand = args
     .FirstOrDefault(arg =>
-        !arg.StartsWith("--") &&
+        !arg.StartsWith("--", StringComparison.Ordinal) &&
         arg.StartsWith(
             "report-",
             StringComparison.OrdinalIgnoreCase));
@@ -75,7 +75,7 @@ if (reportCommand is not null)
 
 string? inputPath = args
     .FirstOrDefault(arg =>
-        !arg.StartsWith("--") &&
+        !arg.StartsWith("--", StringComparison.Ordinal) &&
         !arg.StartsWith(
             "report-",
             StringComparison.OrdinalIgnoreCase));
@@ -480,6 +480,8 @@ Console.WriteLine("=== Лабораторна робота №5 ===");
 
 IOrderStore baseStore =
     StoreFactory.Create(args);
+
+using var baseStoreResource = baseStore as IDisposable;
 
 bool useCache = args.Contains(
     "--cache",
@@ -923,377 +925,377 @@ static void RunLab7Report(string command)
     switch (command.ToLowerInvariant())
     {
         case "report-top":
-        {
-            Console.WriteLine("ОСНОВНА ЧАСТИНА");
-            Console.WriteLine("Звіти через LINQ");
-            Console.WriteLine(new string('=', 60));
-
-            Console.WriteLine();
-            Console.WriteLine(
-                "Топ-5 клієнтів за загальною сумою замовлень:");
-
-            IReadOnlyList<CustomerSummary> customers =
-                ReportService.TopCustomersByTotal(
-                    orders,
-                    5);
-
-            foreach (CustomerSummary customer in customers)
             {
-                Console.WriteLine(
-                    $"{customer.CustomerId,-12} | " +
-                    $"замовлень: {customer.OrdersCount,2} | " +
-                    $"сума: {customer.Total,10:F2}");
-            }
+                Console.WriteLine("ОСНОВНА ЧАСТИНА");
+                Console.WriteLine("Звіти через LINQ");
+                Console.WriteLine(new string('=', 60));
 
-            break;
-        }
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Топ-5 клієнтів за загальною сумою замовлень:");
+
+                IReadOnlyList<CustomerSummary> customers =
+                    ReportService.TopCustomersByTotal(
+                        orders,
+                        5);
+
+                foreach (CustomerSummary customer in customers)
+                {
+                    Console.WriteLine(
+                        $"{customer.CustomerId,-12} | " +
+                        $"замовлень: {customer.OrdersCount,2} | " +
+                        $"сума: {customer.Total,10:F2}");
+                }
+
+                break;
+            }
 
         case "report-expensive":
-        {
-            Console.WriteLine("ОСНОВНА ЧАСТИНА");
-            Console.WriteLine("Звіти через LINQ");
-            Console.WriteLine(new string('=', 60));
-
-            const decimal threshold = 5000m;
-
-            Console.WriteLine();
-            Console.WriteLine(
-                $"Замовлення дорожче {threshold:F2}:");
-
-            IReadOnlyList<OrderReportLine> expensive =
-                ReportService.ExpensiveOrders(
-                    orders,
-                    threshold);
-
-            foreach (OrderReportLine order in expensive)
             {
-                Console.WriteLine(
-                    $"{order.OrderId} | " +
-                    $"клієнт: {order.CustomerId,-12} | " +
-                    $"сума: {order.Total,10:F2}");
-            }
+                Console.WriteLine("ОСНОВНА ЧАСТИНА");
+                Console.WriteLine("Звіти через LINQ");
+                Console.WriteLine(new string('=', 60));
 
-            break;
-        }
+                const decimal threshold = 5000m;
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"Замовлення дорожче {threshold:F2}:");
+
+                IReadOnlyList<OrderReportLine> expensive =
+                    ReportService.ExpensiveOrders(
+                        orders,
+                        threshold);
+
+                foreach (OrderReportLine order in expensive)
+                {
+                    Console.WriteLine(
+                        $"{order.OrderId} | " +
+                        $"клієнт: {order.CustomerId,-12} | " +
+                        $"сума: {order.Total,10:F2}");
+                }
+
+                break;
+            }
 
         case "report-groups":
-        {
-            Console.WriteLine("ОСНОВНА ЧАСТИНА");
-            Console.WriteLine("Звіти через LINQ");
-            Console.WriteLine(new string('=', 60));
-
-            Console.WriteLine();
-            Console.WriteLine(
-                "Групування замовлень за статусом:");
-
-            IReadOnlyList<GroupSummary> groups =
-                ReportService.ByStatus(orders);
-
-            foreach (GroupSummary group in groups)
             {
+                Console.WriteLine("ОСНОВНА ЧАСТИНА");
+                Console.WriteLine("Звіти через LINQ");
+                Console.WriteLine(new string('=', 60));
+
+                Console.WriteLine();
                 Console.WriteLine(
-                    $"{group.Status,-10} | " +
-                    $"замовлень: {group.Count,2} | " +
-                    $"сума: {group.Total,10:F2}");
+                    "Групування замовлень за статусом:");
+
+                IReadOnlyList<GroupSummary> groups =
+                    ReportService.ByStatus(orders);
+
+                foreach (GroupSummary group in groups)
+                {
+                    Console.WriteLine(
+                        $"{group.Status,-10} | " +
+                        $"замовлень: {group.Count,2} | " +
+                        $"сума: {group.Total,10:F2}");
+                }
+
+                break;
             }
 
-            break;
-        }
-
         case "report-sum":
-        {
-            Console.WriteLine("ОСНОВНА ЧАСТИНА");
-            Console.WriteLine("Звіти через LINQ");
-            Console.WriteLine(new string('=', 60));
+            {
+                Console.WriteLine("ОСНОВНА ЧАСТИНА");
+                Console.WriteLine("Звіти через LINQ");
+                Console.WriteLine(new string('=', 60));
 
-            Console.WriteLine();
-            Console.WriteLine(
-                "Загальна статистика замовлень:");
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Загальна статистика замовлень:");
 
-            var totals =
-                ReportService.Totals(orders);
+                var totals =
+                    ReportService.Totals(orders);
 
-            Console.WriteLine(
-                $"Кількість замовлень: {totals.Items}");
+                Console.WriteLine(
+                    $"Кількість замовлень: {totals.Items}");
 
-            Console.WriteLine(
-                $"Загальна сума: {totals.Total:F2}");
+                Console.WriteLine(
+                    $"Загальна сума: {totals.Total:F2}");
 
-            Console.WriteLine(
-                $"Середній чек: {totals.Average:F2}");
+                Console.WriteLine(
+                    $"Середній чек: {totals.Average:F2}");
 
-            Console.WriteLine(
-                $"Максимальне замовлення: {totals.Max:F2}");
+                Console.WriteLine(
+                    $"Максимальне замовлення: {totals.Max:F2}");
 
-            break;
-        }
+                break;
+            }
 
         // ----------------------------------------------------
         // ДОДАТКОВЕ ЗАВДАННЯ №1
         // ----------------------------------------------------
 
         case "report-products":
-        {
-            Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №1");
-            Console.WriteLine(
-                "GroupJoin: товари × рядки замовлень");
-            Console.WriteLine(new string('=', 60));
-
-            IReadOnlyList<Product> products =
-                SampleData.Products();
-
-            IReadOnlyList<OrderLine> orderLines =
-                orders
-                    .SelectMany(order => order.Lines)
-                    .ToList();
-
-            IReadOnlyList<ProductOrdersSummary> summaries =
-                ReportService.ProductOrders(
-                    products,
-                    orderLines);
-
-            Console.WriteLine();
-            Console.WriteLine(
-                "Зведення товарів і рядків замовлень:");
-
-            foreach (ProductOrdersSummary summary in summaries)
             {
+                Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №1");
                 Console.WriteLine(
-                    $"{summary.ProductId} | " +
-                    $"{summary.ProductName,-12} | " +
-                    $"на складі: {summary.AvailableQuantity,2} | " +
-                    $"замовлено: {summary.OrderedQuantity,2} | " +
-                    $"сума: {summary.OrderedTotal,10:F2}");
-            }
+                    "GroupJoin: товари × рядки замовлень");
+                Console.WriteLine(new string('=', 60));
 
-            break;
-        }
+                IReadOnlyList<Product> products =
+                    SampleData.Products();
+
+                IReadOnlyList<OrderLine> orderLines =
+                    orders
+                        .SelectMany(order => order.Lines)
+                        .ToList();
+
+                IReadOnlyList<ProductOrdersSummary> summaries =
+                    ReportService.ProductOrders(
+                        products,
+                        orderLines);
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Зведення товарів і рядків замовлень:");
+
+                foreach (ProductOrdersSummary summary in summaries)
+                {
+                    Console.WriteLine(
+                        $"{summary.ProductId} | " +
+                        $"{summary.ProductName,-12} | " +
+                        $"на складі: {summary.AvailableQuantity,2} | " +
+                        $"замовлено: {summary.OrderedQuantity,2} | " +
+                        $"сума: {summary.OrderedTotal,10:F2}");
+                }
+
+                break;
+            }
 
         // ----------------------------------------------------
         // ДОДАТКОВЕ ЗАВДАННЯ №2
         // ----------------------------------------------------
 
         case "report-top-products":
-        {
-            Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №2");
-            Console.WriteLine(
-                "Власний метод-розширення TopBy<T>");
-            Console.WriteLine(new string('=', 60));
-
-            IReadOnlyList<Product> products =
-                SampleData.Products();
-
-            IReadOnlyList<OrderLine> orderLines =
-                orders
-                    .SelectMany(order => order.Lines)
-                    .ToList();
-
-            IReadOnlyList<ProductOrdersSummary> summaries =
-                ReportService.ProductOrders(
-                    products,
-                    orderLines);
-
-            IReadOnlyList<ProductOrdersSummary> topProducts =
-                ReportService.TopProducts(
-                    summaries,
-                    5);
-
-            Console.WriteLine();
-            Console.WriteLine(
-                "Топ-5 товарів за сумою замовлень:");
-
-            foreach (ProductOrdersSummary product in topProducts)
             {
+                Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №2");
                 Console.WriteLine(
-                    $"{product.ProductId} | " +
-                    $"{product.ProductName,-12} | " +
-                    $"замовлено: {product.OrderedQuantity,2} | " +
-                    $"сума: {product.OrderedTotal,10:F2}");
-            }
+                    "Власний метод-розширення TopBy<T>");
+                Console.WriteLine(new string('=', 60));
 
-            break;
-        }
+                IReadOnlyList<Product> products =
+                    SampleData.Products();
+
+                IReadOnlyList<OrderLine> orderLines =
+                    orders
+                        .SelectMany(order => order.Lines)
+                        .ToList();
+
+                IReadOnlyList<ProductOrdersSummary> summaries =
+                    ReportService.ProductOrders(
+                        products,
+                        orderLines);
+
+                IReadOnlyList<ProductOrdersSummary> topProducts =
+                    ReportService.TopProducts(
+                        summaries,
+                        5);
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Топ-5 товарів за сумою замовлень:");
+
+                foreach (ProductOrdersSummary product in topProducts)
+                {
+                    Console.WriteLine(
+                        $"{product.ProductId} | " +
+                        $"{product.ProductName,-12} | " +
+                        $"замовлено: {product.OrderedQuantity,2} | " +
+                        $"сума: {product.OrderedTotal,10:F2}");
+                }
+
+                break;
+            }
 
         // ----------------------------------------------------
         // ДОДАТКОВЕ ЗАВДАННЯ №3
         // ----------------------------------------------------
 
         case "report-query":
-        {
-            Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №3");
-            Console.WriteLine(
-                "LINQ у синтаксисі запитів");
-            Console.WriteLine(new string('=', 60));
-
-            Console.WriteLine();
-            Console.WriteLine(
-                "Групування замовлень за статусом:");
-            Console.WriteLine(
-                "(from ... group ... into ...)");
-
-            IReadOnlyList<GroupSummary> groups =
-                ReportService.ByStatusQuerySyntax(
-                    orders);
-
-            foreach (GroupSummary group in groups)
             {
+                Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №3");
                 Console.WriteLine(
-                    $"{group.Status,-10} | " +
-                    $"замовлень: {group.Count,2} | " +
-                    $"сума: {group.Total,10:F2}");
+                    "LINQ у синтаксисі запитів");
+                Console.WriteLine(new string('=', 60));
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Групування замовлень за статусом:");
+                Console.WriteLine(
+                    "(from ... group ... into ...)");
+
+                IReadOnlyList<GroupSummary> groups =
+                    ReportService.ByStatusQuerySyntax(
+                        orders);
+
+                foreach (GroupSummary group in groups)
+                {
+                    Console.WriteLine(
+                        $"{group.Status,-10} | " +
+                        $"замовлень: {group.Count,2} | " +
+                        $"сума: {group.Total,10:F2}");
+                }
+
+                break;
             }
 
-            break;
-        }
-
         // ----------------------------------------------------
-// ДОДАТКОВЕ ЗАВДАННЯ №4
-// ----------------------------------------------------
+        // ДОДАТКОВЕ ЗАВДАННЯ №4
+        // ----------------------------------------------------
 
-case "report-performance":
-{
-    Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №4");
-    Console.WriteLine(
-        "Stopwatch: порівняння LINQ на 100 000 записів");
-    Console.WriteLine(new string('=', 60));
-
-    const int count = 100_000;
-
-    var random = new Random(5);
-
-    List<PerformanceOrder> testData =
-        Enumerable
-            .Range(1, count)
-            .Select(index => new PerformanceOrder(
-                $"ORDER-{index:D6}",
-                $"CUSTOMER-{random.Next(1, 1001):D4}",
-                random.Next(100, 50001)))
-            .ToList();
-
-    Console.WriteLine();
-    Console.WriteLine(
-        $"Кількість згенерованих записів: {testData.Count}");
-
-    var stopwatch = Stopwatch.StartNew();
-
-    var withToList =
-        testData
-            .Where(order => order.Total > 5000m)
-            .ToList()
-            .GroupBy(order => order.CustomerId)
-            .Select(group => new
+        case "report-performance":
             {
-                CustomerId = group.Key,
-                Total = group.Sum(order => order.Total)
-            })
-            .OrderByDescending(result => result.Total)
-            .Take(5)
-            .ToList();
+                Console.WriteLine("ДОДАТКОВЕ ЗАВДАННЯ №4");
+                Console.WriteLine(
+                    "Stopwatch: порівняння LINQ на 100 000 записів");
+                Console.WriteLine(new string('=', 60));
 
-    stopwatch.Stop();
+                const int count = 100_000;
 
-    long withToListTicks =
-        stopwatch.ElapsedTicks;
+                var random = new Random(5);
 
-    double withToListMs =
-        stopwatch.Elapsed.TotalMilliseconds;
+                List<PerformanceOrder> testData =
+                    Enumerable
+                        .Range(1, count)
+                        .Select(index => new PerformanceOrder(
+                            $"ORDER-{index:D6}",
+                            $"CUSTOMER-{random.Next(1, 1001):D4}",
+                            random.Next(100, 50001)))
+                        .ToList();
 
-    stopwatch.Restart();
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"Кількість згенерованих записів: {testData.Count}");
 
-    var withoutToList =
-        testData
-            .Where(order => order.Total > 5000m)
-            .GroupBy(order => order.CustomerId)
-            .Select(group => new
-            {
-                CustomerId = group.Key,
-                Total = group.Sum(order => order.Total)
-            })
-            .OrderByDescending(result => result.Total)
-            .Take(5)
-            .ToList();
+                var stopwatch = Stopwatch.StartNew();
 
-    stopwatch.Stop();
+                var withToList =
+                    testData
+                        .Where(order => order.Total > 5000m)
+                        .ToList()
+                        .GroupBy(order => order.CustomerId)
+                        .Select(group => new
+                        {
+                            CustomerId = group.Key,
+                            Total = group.Sum(order => order.Total)
+                        })
+                        .OrderByDescending(result => result.Total)
+                        .Take(5)
+                        .ToList();
 
-    long withoutToListTicks =
-        stopwatch.ElapsedTicks;
+                stopwatch.Stop();
 
-    double withoutToListMs =
-        stopwatch.Elapsed.TotalMilliseconds;
+                long withToListTicks =
+                    stopwatch.ElapsedTicks;
 
-    Console.WriteLine();
-    Console.WriteLine("Варіант 1 — ToList у середині ланцюжка:");
-    Console.WriteLine(
-        $"Час: {withToListMs:F3} мс " +
-        $"({withToListTicks} ticks)");
+                double withToListMs =
+                    stopwatch.Elapsed.TotalMilliseconds;
 
-    Console.WriteLine();
-    Console.WriteLine("Варіант 2 — без проміжного ToList:");
-    Console.WriteLine(
-        $"Час: {withoutToListMs:F3} мс " +
-        $"({withoutToListTicks} ticks)");
+                stopwatch.Restart();
 
-    Console.WriteLine();
-    Console.WriteLine(
-        $"Кількість результатів: " +
-        $"{withToList.Count} / {withoutToList.Count}");
+                var withoutToList =
+                    testData
+                        .Where(order => order.Total > 5000m)
+                        .GroupBy(order => order.CustomerId)
+                        .Select(group => new
+                        {
+                            CustomerId = group.Key,
+                            Total = group.Sum(order => order.Total)
+                        })
+                        .OrderByDescending(result => result.Total)
+                        .Take(5)
+                        .ToList();
 
-    Console.WriteLine();
-    Console.WriteLine(
-        "Топ-5 клієнтів:");
+                stopwatch.Stop();
 
-    foreach (var result in withoutToList)
-    {
-        Console.WriteLine(
-            $"{result.CustomerId} | " +
-            $"сума: {result.Total:F2}");
-    }
+                long withoutToListTicks =
+                    stopwatch.ElapsedTicks;
 
-    break;
-}
+                double withoutToListMs =
+                    stopwatch.Elapsed.TotalMilliseconds;
+
+                Console.WriteLine();
+                Console.WriteLine("Варіант 1 — ToList у середині ланцюжка:");
+                Console.WriteLine(
+                    $"Час: {withToListMs:F3} мс " +
+                    $"({withToListTicks} ticks)");
+
+                Console.WriteLine();
+                Console.WriteLine("Варіант 2 — без проміжного ToList:");
+                Console.WriteLine(
+                    $"Час: {withoutToListMs:F3} мс " +
+                    $"({withoutToListTicks} ticks)");
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    $"Кількість результатів: " +
+                    $"{withToList.Count} / {withoutToList.Count}");
+
+                Console.WriteLine();
+                Console.WriteLine(
+                    "Топ-5 клієнтів:");
+
+                foreach (var result in withoutToList)
+                {
+                    Console.WriteLine(
+                        $"{result.CustomerId} | " +
+                        $"сума: {result.Total:F2}");
+                }
+
+                break;
+            }
 
         default:
-        {
-            Console.WriteLine("Доступні команди");
-            Console.WriteLine(new string('=', 60));
+            {
+                Console.WriteLine("Доступні команди");
+                Console.WriteLine(new string('=', 60));
 
-            Console.WriteLine();
-            Console.WriteLine("Основна частина:");
-            Console.WriteLine(
-                "report-top | report-expensive | " +
-                "report-groups | report-sum");
+                Console.WriteLine();
+                Console.WriteLine("Основна частина:");
+                Console.WriteLine(
+                    "report-top | report-expensive | " +
+                    "report-groups | report-sum");
 
-            Console.WriteLine();
-            Console.WriteLine("Додаткове завдання №1:");
-            Console.WriteLine(
-                "report-products");
+                Console.WriteLine();
+                Console.WriteLine("Додаткове завдання №1:");
+                Console.WriteLine(
+                    "report-products");
 
-            Console.WriteLine();
-            Console.WriteLine("Додаткове завдання №2:");
-            Console.WriteLine(
-                "report-top-products");
+                Console.WriteLine();
+                Console.WriteLine("Додаткове завдання №2:");
+                Console.WriteLine(
+                    "report-top-products");
 
-            Console.WriteLine();
-            Console.WriteLine("Додаткове завдання №3:");
-            Console.WriteLine(
-                "report-query");
+                Console.WriteLine();
+                Console.WriteLine("Додаткове завдання №3:");
+                Console.WriteLine(
+                    "report-query");
 
-            Console.WriteLine();
-Console.WriteLine("Додаткове завдання №4:");
-Console.WriteLine(
-    "report-performance");
+                Console.WriteLine();
+                Console.WriteLine("Додаткове завдання №4:");
+                Console.WriteLine(
+                    "report-performance");
 
-            break;
-        }
+                break;
+            }
     }
 
     Console.WriteLine(new string('=', 60));
 }
 
- // ------------------------------------------------------------
- // Лабораторна робота №8
- // Асинхронний імпорт, CancellationToken, Ctrl+C, IProgress<int>
- // ------------------------------------------------------------
+// ------------------------------------------------------------
+// Лабораторна робота №8
+// Асинхронний імпорт, CancellationToken, Ctrl+C, IProgress<int>
+// ------------------------------------------------------------
 
 static async Task RunLab8Async()
 {
@@ -1354,11 +1356,11 @@ static async Task RunLab8Async()
         IProgress<int> progress = new ConsoleImportProgress();
 
         int added = await lab8Service.ImportAsync(
-            new JsonOrderLineImporter(),
-            lab8Order.Id,
-            dataPath,
-            cts.Token,
-            progress);
+    new JsonOrderLineImporter(),
+    lab8Order.Id,
+    dataPath,
+    progress: progress,
+    ct: cts.Token);
 
         Console.WriteLine();
         Console.WriteLine("РЕЗУЛЬТАТИ ІМПОРТУ");
@@ -1398,10 +1400,10 @@ static async Task RunLab8Async()
 }
 
 
- // ------------------------------------------------------------
- // Лабораторна робота №9
- // Шляхи, JSON, конфігурація, Secrets
- // ------------------------------------------------------------
+// ------------------------------------------------------------
+// Лабораторна робота №9
+// Шляхи, JSON, конфігурація, Secrets
+// ------------------------------------------------------------
 
 static void RunLab9(string[] args)
 {
@@ -1434,22 +1436,23 @@ static void RunLab9(string[] args)
     AppOptions options = config.Get<AppOptions>()
         ?? new AppOptions();
 
-string? dataPathOverride =
-    Environment.GetEnvironmentVariable("CROSSAPP_DATA_PATH");
+    string? dataPathOverride =
+        Environment.GetEnvironmentVariable("CROSSAPP_DATA_PATH");
 
-if (!string.IsNullOrWhiteSpace(dataPathOverride) &&
-    !args.Any(arg =>
-        arg.StartsWith("--Storage:DataPath=", StringComparison.OrdinalIgnoreCase)) &&
-    string.IsNullOrWhiteSpace(
-        Environment.GetEnvironmentVariable("CROSSAPP_Storage__DataPath")))
-{
-    options.Storage.DataPath = dataPathOverride;
-}
+    if (!string.IsNullOrWhiteSpace(dataPathOverride) &&
+        !args.Any(arg =>
+            arg.StartsWith("--Storage:DataPath=", StringComparison.OrdinalIgnoreCase)) &&
+        string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("CROSSAPP_Storage__DataPath")))
+    {
+        options.Storage.DataPath = dataPathOverride;
+    }
 
     string fullPath = options.Storage.ResolveFullPath(
         AppContext.BaseDirectory);
 
-    IOrderStore lab9Store = new FileOrderStore(fullPath);
+    using var lab9StoreResource = new FileOrderStore(fullPath);
+    IOrderStore lab9Store = lab9StoreResource;
 
     Console.WriteLine();
     Console.WriteLine("ФАЙЛОВЕ СХОВИЩЕ");
@@ -1474,14 +1477,16 @@ if (!string.IsNullOrWhiteSpace(dataPathOverride) &&
         25000m,
         2);
 
-    IOrderStore testStore = new FileOrderStore(testPath);
+    using var testStoreResource = new FileOrderStore(testPath);
+    IOrderStore testStore = testStoreResource;
     testStore.Add(testOrder);
 
     Console.WriteLine($"Тестовий файл: {testPath}");
     Console.WriteLine($"JSON створено: {File.Exists(testPath)}");
     Console.WriteLine($"Тимчасовий файл залишився: {File.Exists(testPath + ".tmp")}");
 
-    IOrderStore checkStore = new FileOrderStore(testPath);
+    using var checkStoreResource = new FileOrderStore(testPath);
+    IOrderStore checkStore = checkStoreResource;
     Order? savedOrder = checkStore.GetById(testOrder.Id);
 
     Console.WriteLine($"Замовлення прочитано: {savedOrder is not null}");
@@ -1513,23 +1518,23 @@ if (!string.IsNullOrWhiteSpace(dataPathOverride) &&
         }
     };
 
-if (!File.Exists(catalogPath))
-{
-    catalogStore.Save(products);
-}
+    if (!File.Exists(catalogPath))
+    {
+        catalogStore.Save(products);
+    }
 
-IReadOnlyList<ProductDto> savedProducts;
+    IReadOnlyList<ProductDto> savedProducts;
 
-try
-{
-    savedProducts = catalogStore.Load();
-}
-catch (JsonException ex)
-{
-    Console.WriteLine(
-        $"Помилка читання каталогу: некоректний JSON. {ex.Message}");
-    return;
-}
+    try
+    {
+        savedProducts = catalogStore.Load();
+    }
+    catch (JsonException ex)
+    {
+        Console.WriteLine(
+            $"Помилка читання каталогу: некоректний JSON. {ex.Message}");
+        return;
+    }
 
     Console.WriteLine($"Файл каталогу: {catalogPath}");
     Console.WriteLine($"Кількість товарів: {savedProducts.Count}");

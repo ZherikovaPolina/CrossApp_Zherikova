@@ -9,7 +9,7 @@ public sealed class OrderLineModel
     public string ProductId { get; set; } = "";
 
     [Required(ErrorMessage = "Назва товару обов'язкова.")]
-public string Name { get; set; } = "";
+    public string Name { get; set; } = "";
 
     [Range(typeof(decimal), "0", "79228162514264337593543950335",
         MinimumIsExclusive = true,

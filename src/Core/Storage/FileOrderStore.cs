@@ -1,12 +1,12 @@
-using System.Text.Json;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
 
 namespace Core.Storage;
 
-public sealed class FileOrderStore(string path) : IOrderStore
+public sealed class FileOrderStore(string path) : IOrderStore, IDisposable
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -170,5 +170,10 @@ public sealed class FileOrderStore(string path) : IOrderStore
         {
             _gate.Release();
         }
+    }
+
+    public void Dispose()
+    {
+        _gate.Dispose();
     }
 }

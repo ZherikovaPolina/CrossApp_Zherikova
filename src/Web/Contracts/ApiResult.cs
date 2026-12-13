@@ -7,5 +7,8 @@ public sealed record ApiResult(
 
 public sealed record ValidationProblemResponse(
     string? Title,
-    Dictionary<string, string[]>? Errors,
-    string? Detail = null);
+    Dictionary<string, string[]>? Errors = null,
+    string? Detail = null,
+    int? Status = null,
+    string? Type = null,
+    string? Instance = null);

@@ -265,12 +265,12 @@ private string sortDir = "asc";
     try
     {
         var result = await Api.ListAsync(
-            requestedPage,
-            PageSize,
-            ct: ct,
-            search: search,
-            sortBy: sortBy,
-            sortDir: sortDir);
+    requestedPage,
+    PageSize,
+    search: search,
+    sortBy: sortBy,
+    sortDir: sortDir,
+    ct: ct);
 
         ct.ThrowIfCancellationRequested();
 
@@ -282,12 +282,12 @@ private string sortDir = "asc";
             requestedPage = pages;
 
             result = await Api.ListAsync(
-                requestedPage,
-                PageSize,
-                ct: ct,
-                search: search,
-                sortBy: sortBy,
-                sortDir: sortDir);
+    requestedPage,
+    PageSize,
+    search: search,
+    sortBy: sortBy,
+    sortDir: sortDir,
+    ct: ct);
 
             ct.ThrowIfCancellationRequested();
         }
@@ -330,6 +330,13 @@ private string sortDir = "asc";
             error = "Перевищено час очікування відповіді Api.";
         }
     }
+    catch (ApiProblemException ex)
+{
+    if (!disposed && ReferenceEquals(loadCts, cts))
+    {
+        error = ex.Message;
+    }
+}
     catch (HttpRequestException ex)
     {
         if (!disposed && ReferenceEquals(loadCts, cts))

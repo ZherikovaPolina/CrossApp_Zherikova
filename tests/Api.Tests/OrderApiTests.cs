@@ -8,14 +8,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Xunit;
 
 namespace Api.Tests;
 
 public class OrderApiTests
 {
     [Fact]
-    public async Task PostOrder_ThenGetByLocation_Returns201And200()
+    public async Task PostOrderThenGetByLocationReturns201And200()
     {
         var databasePath = Path.Combine(
             Path.GetTempPath(),

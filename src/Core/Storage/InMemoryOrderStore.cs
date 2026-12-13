@@ -41,10 +41,10 @@ public sealed class InMemoryOrderStore : IOrderStore
     }
 
     public Order? GetById(string id)
-{
-    _items.TryGetValue(id, out var order);
-    return order;
-}
+    {
+        _items.TryGetValue(id, out var order);
+        return order;
+    }
 
     public Task AddAsync(
         Order item,

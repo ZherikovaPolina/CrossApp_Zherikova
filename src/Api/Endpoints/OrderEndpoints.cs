@@ -1,8 +1,8 @@
-using Contracts;
 using Api.Mappers;
+using Api.Validation;
+using Contracts;
 using Core.Abstractions;
 using Core.Domain;
-using Api.Validation;
 
 namespace Api.Endpoints;
 
@@ -13,115 +13,115 @@ public static class OrderEndpoints
         var group = app.MapGroup("/api/orders")
             .WithTags("Orders");
 
-// GET: список замовлень із пагінацією, пошуком та сортуванням
-group.MapGet("/", async (
-    int? page,
-    int? pageSize,
-    string? search,
-    string? sortBy,
-    string? sortDir,
-    IOrderStore store,
-    CancellationToken ct) =>
-{
-    int currentPage = page ?? 1;
-    int currentPageSize = pageSize ?? 20;
+        // GET: список замовлень із пагінацією, пошуком та сортуванням
+        group.MapGet("/", async (
+            int? page,
+            int? pageSize,
+            string? search,
+            string? sortBy,
+            string? sortDir,
+            IOrderStore store,
+            CancellationToken ct) =>
+        {
+            int currentPage = page ?? 1;
+            int currentPageSize = pageSize ?? 20;
 
-    if (currentPage < 1 || currentPageSize < 1 || currentPageSize > 100)
-    {
-        return Results.ValidationProblem(
-            new Dictionary<string, string[]>
+            if (currentPage < 1 || currentPageSize < 1 || currentPageSize > 100)
             {
-                ["pagination"] =
-                [
-                    "page має бути >= 1, а pageSize — від 1 до 100."
-                ]
-            });
-    }
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>
+                    {
+                        ["pagination"] =
+                        [
+                            "page має бути >= 1, а pageSize — від 1 до 100."
+                        ]
+                    });
+            }
 
-    string sortField = sortBy?.Trim().ToLowerInvariant() ?? "id";
-    string direction = sortDir?.Trim().ToLowerInvariant() ?? "asc";
+            string sortField = sortBy?.Trim().ToLowerInvariant() ?? "id";
+            string direction = sortDir?.Trim().ToLowerInvariant() ?? "asc";
 
-    if (sortField is not ("id" or "customer" or "date" or "total"))
-    {
-        return Results.ValidationProblem(
-            new Dictionary<string, string[]>
+            if (sortField is not ("id" or "customer" or "date" or "total"))
             {
-                ["sortBy"] =
-                [
-                    "Допустимі значення: id, customer, date, total."
-                ]
-            });
-    }
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>
+                    {
+                        ["sortBy"] =
+                        [
+                            "Допустимі значення: id, customer, date, total."
+                        ]
+                    });
+            }
 
-    if (direction is not ("asc" or "desc"))
-    {
-        return Results.ValidationProblem(
-            new Dictionary<string, string[]>
+            if (direction is not ("asc" or "desc"))
             {
-                ["sortDir"] =
-                [
-                    "Допустимі значення: asc або desc."
-                ]
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>
+                    {
+                        ["sortDir"] =
+                        [
+                            "Допустимі значення: asc або desc."
+                        ]
+                    });
+            }
+            // TEMP: перевірка скасування запиту
+            await Task.Delay(1000, ct);
+
+            var orders = await store.ListAsync(ct);
+
+            var query = orders.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                string term = search.Trim();
+
+                query = query.Where(o =>
+                    o.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    o.CustomerId.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var filtered = query.ToList();
+
+            int total = filtered.Count;
+
+            var sorted = (sortField, direction) switch
+            {
+                ("customer", "asc") => filtered.OrderBy(
+                    o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
+
+                ("customer", "desc") => filtered.OrderByDescending(
+                    o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
+
+                ("date", "asc") => filtered.OrderBy(o => o.CreatedAt),
+
+                ("date", "desc") => filtered.OrderByDescending(o => o.CreatedAt),
+
+                ("total", "asc") => filtered.OrderBy(o => o.Total),
+
+                ("total", "desc") => filtered.OrderByDescending(o => o.Total),
+
+                ("id", "desc") => filtered.OrderByDescending(o => o.Id),
+
+                _ => filtered.OrderBy(o => o.Id)
+            };
+
+            var items = sorted
+                .ThenBy(o => o.Id)
+                .Skip((int)Math.Min(
+                    ((long)currentPage - 1) * currentPageSize,
+                    int.MaxValue))
+                .Take(currentPageSize)
+                .Select(o => OrderMapper.FromDomain(o))
+                .ToList();
+
+            return Results.Ok(new OrdersListResponse
+            {
+                Items = items,
+                Total = total
             });
-    }
-    // TEMP: перевірка скасування запиту
-await Task.Delay(1000, ct);
-
-    var orders = await store.ListAsync(ct);
-
-    var query = orders.AsEnumerable();
-
-    if (!string.IsNullOrWhiteSpace(search))
-    {
-        string term = search.Trim();
-
-        query = query.Where(o =>
-            o.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-            o.CustomerId.Contains(term, StringComparison.OrdinalIgnoreCase));
-    }
-
-    var filtered = query.ToList();
-
-    int total = filtered.Count;
-
-    var sorted = (sortField, direction) switch
-    {
-        ("customer", "asc") => filtered.OrderBy(
-            o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
-
-        ("customer", "desc") => filtered.OrderByDescending(
-            o => o.CustomerId, StringComparer.OrdinalIgnoreCase),
-
-        ("date", "asc") => filtered.OrderBy(o => o.CreatedAt),
-
-        ("date", "desc") => filtered.OrderByDescending(o => o.CreatedAt),
-
-        ("total", "asc") => filtered.OrderBy(o => o.Total),
-
-        ("total", "desc") => filtered.OrderByDescending(o => o.Total),
-
-        ("id", "desc") => filtered.OrderByDescending(o => o.Id),
-
-        _ => filtered.OrderBy(o => o.Id)
-    };
-
-    var items = sorted
-        .ThenBy(o => o.Id)
-        .Skip((int)Math.Min(
-            ((long)currentPage - 1) * currentPageSize,
-            int.MaxValue))
-        .Take(currentPageSize)
-        .Select(o => OrderMapper.FromDomain(o))
-        .ToList();
-
-    return Results.Ok(new OrdersListResponse
-{
-    Items = items,
-    Total = total
-});
-})
-.Produces<OrdersListResponse>(StatusCodes.Status200OK)
-.ProducesValidationProblem();
+        })
+        .Produces<OrdersListResponse>(StatusCodes.Status200OK)
+        .ProducesValidationProblem();
 
         // GET: замовлення за ID
         group.MapGet("/{id}", async (
@@ -130,15 +130,15 @@ await Task.Delay(1000, ct);
             CancellationToken ct) =>
         {
             // TEMP: перевірка скасування запиту
-await Task.Delay(1000, ct);
+            await Task.Delay(1000, ct);
             var order = await store.GetByIdAsync(id, ct);
 
             return order is null
-                ? Results.NotFound()
+                ? OrderNotFound(id)
                : Results.Ok(OrderMapper.FromDomain(order));
         })
         .Produces<OrderDto>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound);
 
         // POST: створення замовлення
         group.MapPost("/", async (
@@ -168,7 +168,7 @@ await Task.Delay(1000, ct);
             var existing = await store.GetByIdAsync(id, ct);
 
             if (existing is null)
-                return Results.NotFound();
+                return OrderNotFound(id);
 
             var replacement = CreateOrder(request);
 
@@ -182,28 +182,28 @@ await Task.Delay(1000, ct);
 .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>()
 .Produces<OrderDto>(StatusCodes.Status200OK)
 .ProducesValidationProblem()
-.Produces(StatusCodes.Status404NotFound);
+.ProducesProblem(StatusCodes.Status404NotFound);
 
-// POST: підтвердження замовлення
-group.MapPost("/{id}/confirm", async (
-    string id,
-    IOrderStore store,
-    CancellationToken ct) =>
-{
-    var order = await store.GetByIdAsync(id, ct);
+        // POST: підтвердження замовлення
+        group.MapPost("/{id}/confirm", async (
+            string id,
+            IOrderStore store,
+            CancellationToken ct) =>
+        {
+            var order = await store.GetByIdAsync(id, ct);
 
-    if (order is null)
-        return Results.NotFound();
+            if (order is null)
+                return OrderNotFound(id);
 
-    order.Confirm();
+            order.Confirm();
 
-    await store.UpdateAsync(order, ct);
+            await store.UpdateAsync(order, ct);
 
-    return Results.Ok(OrderMapper.FromDomain(order));
-})
-.Produces<OrderDto>(StatusCodes.Status200OK)
-.Produces(StatusCodes.Status404NotFound)
-.ProducesProblem(StatusCodes.Status409Conflict);
+            return Results.Ok(OrderMapper.FromDomain(order));
+        })
+        .Produces<OrderDto>(StatusCodes.Status200OK)
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
         // DELETE: видалення замовлення
         group.MapDelete("/{id}", async (
@@ -215,10 +215,10 @@ group.MapPost("/{id}/confirm", async (
 
             return removed
                 ? Results.NoContent()
-                : Results.NotFound();
+                : OrderNotFound(id);
         })
         .Produces(StatusCodes.Status204NoContent)
-        .Produces(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound);
 
         // GET: загальна сума замовлення
         group.MapGet("/{id}/total", async (
@@ -229,13 +229,21 @@ group.MapPost("/{id}/confirm", async (
             var order = await store.GetByIdAsync(id, ct);
 
             return order is null
-    ? Results.NotFound()
+    ? OrderNotFound(id)
     : Results.Ok(new OrderTotalResponse(
         order.Id,
         order.Total));
         })
         .Produces<OrderTotalResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static IResult OrderNotFound(string id)
+    {
+        return Results.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Замовлення не знайдено",
+            detail: $"Замовлення з ID {id} не існує.");
     }
 
     private static Order CreateOrder(SaveOrderRequest request)
