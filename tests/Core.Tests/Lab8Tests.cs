@@ -19,7 +19,7 @@ public class Lab8Tests
 };
     // Тест 1. Помилка та незмінність стану
     [Fact]
-    public void AddLine_WithNegativeQuantity_Throws_AndKeepsState()
+    public void AddLineWithNegativeQuantityThrowsAndKeepsState()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -52,7 +52,7 @@ public class Lab8Tests
 
     // Тест 2. Подія Changed викликається один раз
     [Fact]
-    public void AddLine_RaisesChangedExactlyOnce()
+    public void AddLineRaisesChangedExactlyOnce()
     {
         var service =
             new OrderService(new InMemoryOrderStore());
@@ -81,7 +81,7 @@ public class Lab8Tests
     [Theory]
     [InlineData(1000, 2)]
     [InlineData(5000, 1)]
-    public void ExpensiveOrders_CountsCorrectly(
+    public void ExpensiveOrdersCountsCorrectly(
         int threshold,
         int expected)
     {
@@ -97,7 +97,7 @@ public class Lab8Tests
 
     // Тест 4. Детермінований топ-N
     [Fact]
-    public void TopCustomers_IsDeterministic()
+    public void TopCustomersIsDeterministic()
     {
         var orders = TestData.TopCustomersItems();
 
@@ -116,7 +116,7 @@ public class Lab8Tests
 
     // Тест 5. Скасування асинхронного імпорту
     [Fact]
-    public async Task ImportAsync_WhenAlreadyCancelled_Throws()
+    public async Task ImportAsyncWhenAlreadyCancelledThrows()
     {
         using var cts = new CancellationTokenSource();
 
@@ -137,7 +137,7 @@ public class Lab8Tests
 
     // Тест 6. Некоректний запис у JSON
     [Fact]
-    public async Task ImportAsync_WithInvalidQuantity_ThrowsDomainException()
+    public async Task ImportAsyncWithInvalidQuantityThrowsDomainException()
     {
         string path = Path.Combine(
             Path.GetTempPath(),
@@ -181,7 +181,7 @@ public class Lab8Tests
 
     // Тест 7. Доменний виняток без файлової системи
     [Fact]
-    public async Task ImportAsync_WhenImporterThrowsDomainException_KeepsState()
+    public async Task ImportAsyncWhenImporterThrowsDomainExceptionKeepsState()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -213,7 +213,7 @@ public class Lab8Tests
 
     // Тест 8. Перевірка суми замовлення
     [Fact]
-    public void AddLines_CalculatesOrderTotalCorrectly()
+    public void AddLinesCalculatesOrderTotalCorrectly()
     {
         var service =
             new OrderService(new InMemoryOrderStore());
@@ -240,7 +240,7 @@ public class Lab8Tests
 
     // Тест 9. Потоковий імпорт через IAsyncEnumerable<OrderLine>
     [Fact]
-    public async Task ImportStreamAsync_ImportsLinesAndRaisesEvents()
+    public async Task ImportStreamAsyncImportsLinesAndRaisesEvents()
     {
         string path = Path.Combine(
             Path.GetTempPath(),
@@ -300,7 +300,7 @@ public class Lab8Tests
 
     // Тест 10. Скасування потокового імпорту
     [Fact]
-    public async Task ImportStreamAsync_WhenCancelled_Throws()
+    public async Task ImportStreamAsyncWhenCancelledThrows()
     {
         using var cts = new CancellationTokenSource();
 
@@ -324,7 +324,7 @@ public class Lab8Tests
 
     // Тест 11. Доводимо, що спрацював саме таймаут
     [Fact]
-    public async Task ImportWithTimeoutAsync_WhenTimeoutExpires_ThrowsTimeoutException()
+    public async Task ImportWithTimeoutAsyncWhenTimeoutExpiresThrowsTimeoutException()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -356,7 +356,7 @@ public class Lab8Tests
 
     // Тест 12. Скасування користувачем не є таймаутом
     [Fact]
-    public async Task ImportWithTimeoutAsync_WhenUserCancels_ThrowsCancellation()
+    public async Task ImportWithTimeoutAsyncWhenUserCancelsThrowsCancellation()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -387,7 +387,7 @@ public class Lab8Tests
     // Тест 13. Потоковий імпорт через IAsyncEnumerable<Product>
     // Додаткове завдання №1
     [Fact]
-    public async Task ProductStreamImporter_ImportsProductsCorrectly()
+    public async Task ProductStreamImporterImportsProductsCorrectly()
     {
         string path = Path.Combine(
             Path.GetTempPath(),

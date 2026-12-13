@@ -14,7 +14,7 @@ public class ApiExceptionTests
     [Theory]
     [InlineData(true, HttpStatusCode.Conflict)]
     [InlineData(false, HttpStatusCode.InternalServerError)]
-    public async Task Api_Handles_Exceptions_Safely(
+    public async Task ApiHandlesExceptionsSafely(
         bool domainError,
         HttpStatusCode expectedStatus)
     {

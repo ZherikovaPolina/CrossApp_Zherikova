@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Xunit;
 
 namespace Api.Tests;
 
@@ -31,7 +30,7 @@ public class OrderConflictTests
 
     // 1. Повторне додавання замовлення з однаковим ID
     [Fact]
-    public async Task AddDuplicateOrder_ThrowsDomainException()
+    public async Task AddDuplicateOrderThrowsDomainException()
     {
         await using var connection =
             new SqliteConnection("Data Source=:memory:");
@@ -64,7 +63,7 @@ public class OrderConflictTests
 
     // 2. Фактичне порушення PRIMARY KEY у SQLite
     [Fact]
-    public async Task SqlitePrimaryKeyConflict_ThrowsDomainException()
+    public async Task SqlitePrimaryKeyConflictThrowsDomainException()
     {
         await using var connection =
             new SqliteConnection("Data Source=:memory:");
@@ -123,7 +122,7 @@ public class OrderConflictTests
 
     // 3. Конфлікт унікальності через API
     [Fact]
-    public async Task PostOrder_DuplicateId_Returns409()
+    public async Task PostOrderDuplicateIdReturns409()
     {
         var databasePath = Path.Combine(
             Path.GetTempPath(),
@@ -186,7 +185,7 @@ public class OrderConflictTests
 
     // 4. Однаковий товар у різних замовленнях дозволено
     [Fact]
-    public async Task PostOrders_WithSameProduct_Returns201Twice()
+    public async Task PostOrdersWithSameProductReturns201Twice()
     {
         var databasePath = Path.Combine(
             Path.GetTempPath(),
