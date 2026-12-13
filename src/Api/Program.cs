@@ -6,6 +6,7 @@ using Scalar.AspNetCore;
 using Contracts;
 using Api.Validation;
 using FluentValidation;
+using System.Text.Json;
 using Api.ExceptionHandling;
 using Microsoft.Data.Sqlite;
 using Infrastructure;
@@ -16,6 +17,9 @@ FluentValidation.ValidatorOptions.Global.LanguageManager.Culture =
     new System.Globalization.CultureInfo("uk");
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.PropertyNamingPolicy =
+        JsonNamingPolicy.CamelCase);
 
 var raw = builder.Configuration.GetConnectionString("AppDb")
     ?? throw new InvalidOperationException(
