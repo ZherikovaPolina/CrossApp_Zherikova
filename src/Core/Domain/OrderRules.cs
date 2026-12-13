@@ -1,6 +1,3 @@
-
-using Core;
-
 namespace Core.Domain;
 
 public static class OrderRules
