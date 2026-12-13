@@ -403,12 +403,12 @@ curl -i http://localhost:5080/health
 
 | Метод | Маршрут | Призначення |
 |---|---|---|
-| GET | `/api/orders` | Отримання всіх замовлень |
-| GET | `/api/orders/{id}` | Отримання замовлення за ID |
-| POST | `/api/orders` | Створення замовлення |
-| PUT | `/api/orders/{id}` | Оновлення замовлення |
-| DELETE | `/api/orders/{id}` | Видалення замовлення |
-| GET | `/api/orders/{id}/total` | Обчислення суми замовлення |
+| GET | `/api/v1/orders` | Отримання всіх замовлень |
+| GET | `/api/v1/orders/{id}` | Отримання замовлення за ID |
+| POST | `/api/v1/orders` | Створення замовлення |
+| PUT | `/api/v1/orders/{id}` | Оновлення замовлення |
+| DELETE | `/api/v1/orders/{id}` | Видалення замовлення |
+| GET | `/api/v1/orders/{id}/total` | Обчислення суми замовлення |
 
 Для вхідних даних використовується `SaveOrderRequest`, а для відповідей — `OrderDto`.
 
@@ -417,13 +417,13 @@ curl -i http://localhost:5080/health
 Отримання списку замовлень:
 
 ```bash
-curl -i http://localhost:5080/api/orders
+curl -i http://localhost:5080/api/v1/orders
 ```
 
 Створення замовлення:
 
 ```bash
-curl -i -X POST http://localhost:5080/api/orders \
+curl -i -X POST http://localhost:5080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
     "customer": "Polina",
@@ -445,10 +445,10 @@ curl -i -X POST http://localhost:5080/api/orders \
 
 ```bash
 # Отримання замовлення
-curl -i http://localhost:5080/api/orders/ORDER_ID
+curl -i http://localhost:5080/api/v1/orders/ORDER_ID
 
 # Оновлення замовлення
-curl -i -X PUT http://localhost:5080/api/orders/ORDER_ID \
+curl -i -X PUT http://localhost:5080/api/v1/orders/ORDER_ID \
   -H "Content-Type: application/json" \
   -d '{
     "customer": "Polina Updated",
@@ -464,20 +464,20 @@ curl -i -X PUT http://localhost:5080/api/orders/ORDER_ID \
   }'
 
 # Отримання загальної суми
-curl -i http://localhost:5080/api/orders/ORDER_ID/total
+curl -i http://localhost:5080/api/v1/orders/ORDER_ID/total
 
 # Видалення замовлення
-curl -i -X DELETE http://localhost:5080/api/orders/ORDER_ID
+curl -i -X DELETE http://localhost:5080/api/v1/orders/ORDER_ID
 
 # Перевірка після видалення — 404 Not Found
-curl -i http://localhost:5080/api/orders/ORDER_ID
+curl -i http://localhost:5080/api/v1/orders/ORDER_ID
 ```
 
 ### Валідація та обробка помилок
 Приклад неправильного запиту:
 
 ```bash
-curl -i -X POST http://localhost:5080/api/orders \
+curl -i -X POST http://localhost:5080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
     "customer": "",
@@ -738,3 +738,35 @@ CancellationToken передається до OrdersApiClient
 - [OrderEdit] Завантаження скасовано.
 
 Після перевірки штучну затримку видалено.
+
+## Лабораторна робота 13 — Версіонування API
+
+Для підтримки сумісності HTTP-контрактів реалізовано версіонування маршрутів через URL. Усі маршрути для роботи із замовленнями використовують префікс `/api/v1/orders`.
+
+### Маршрути API v1
+
+| Метод | Маршрут | Призначення |
+|---|---|---|
+| GET | `/api/v1/orders` | Отримання списку замовлень |
+| GET | `/api/v1/orders/{id}` | Отримання замовлення за ID |
+| POST | `/api/v1/orders` | Створення замовлення |
+| PUT | `/api/v1/orders/{id}` | Оновлення замовлення |
+| DELETE | `/api/v1/orders/{id}` | Видалення замовлення |
+| POST | `/api/v1/orders/{id}/confirm` | Підтвердження замовлення |
+| GET | `/api/v1/orders/{id}/total` | Обчислення загальної суми замовлення |
+
+Версіонування реалізовано за допомогою MapGroup у Minimal API без встановлення додаткових пакетів. Відповідно оновлено OrdersApiClient, інтеграційні тести, файл Api.http та заголовок Location при створенні замовлення.
+
+Попередні неверсіоновані маршрути більше не підтримуються.
+
+### Політика версіонування
+
+При внесенні змін, які не порушують сумісність із наявними клієнтами, версія v1 залишатиметься актуальною.
+
+У разі несумісних змін HTTP-контракту, наприклад видалення або перейменування обов'язкових полів DTO, буде створено нову версію API з префіксом `/api/v2/`.
+
+Версія v1 продовжуватиме працювати зі старими контрактами протягом перехідного періоду. Для різних версій використовуватимуться окремі DTO та відповідні мапери, якщо структура контрактів відрізнятиметься.
+
+Після переходу клієнтів на v2 версію v1 можна буде позначити як застарілу та згодом видалити після попереднього повідомлення клієнтів.
+
+На поточному етапі реалізовано лише версію v1. Бізнес-логіка, структура бази даних та наявні DTO залишилися без змін.

@@ -62,7 +62,7 @@ public class OrderApiTests
             };
 
             var postResponse = await client.PostAsJsonAsync(
-                "/api/orders", request);
+                "/api/v1/orders", request);
 
             Assert.Equal(
                 HttpStatusCode.Created,

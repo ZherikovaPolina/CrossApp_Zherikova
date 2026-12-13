@@ -5,10 +5,10 @@
 GET {{baseUrl}}/health
 
 ### 2. Отримання списку замовлень
-GET {{baseUrl}}/api/orders
+GET {{baseUrl}}/api/v1/orders
 
 ### 3. CREATE — створення замовлення
-POST {{baseUrl}}/api/orders
+POST {{baseUrl}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -31,10 +31,10 @@ Content-Type: application/json
 }
 
 ### 4. READ — отримання замовлення за ID
-GET {{baseUrl}}/api/orders/{{orderId}}
+GET {{baseUrl}}/api/v1/orders/{{orderId}}
 
 ### 5. UPDATE — оновлення замовлення
-PUT {{baseUrl}}/api/orders/{{orderId}}
+PUT {{baseUrl}}/api/v1/orders/{{orderId}}
 Content-Type: application/json
 
 {
@@ -51,19 +51,19 @@ Content-Type: application/json
 }
 
 ### 6. Перевірка оновленого замовлення
-GET {{baseUrl}}/api/orders/{{orderId}}
+GET {{baseUrl}}/api/v1/orders/{{orderId}}
 
 ### 7. Обчислення загальної суми
-GET {{baseUrl}}/api/orders/{{orderId}}/total
+GET {{baseUrl}}/api/v1/orders/{{orderId}}/total
 
 ### 8. DELETE — видалення замовлення
-DELETE {{baseUrl}}/api/orders/{{orderId}}
+DELETE {{baseUrl}}/api/v1/orders/{{orderId}}
 
 ### 9. Перевірка після DELETE — очікуємо 404
-GET {{baseUrl}}/api/orders/{{orderId}}
+GET {{baseUrl}}/api/v1/orders/{{orderId}}
 
 ### 10. Перевірка валідації — очікуємо 400
-POST {{baseUrl}}/api/orders
+POST {{baseUrl}}/api/v1/orders
 Content-Type: application/json
 
 {

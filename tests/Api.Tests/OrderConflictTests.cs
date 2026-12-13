@@ -138,14 +138,14 @@ public class OrderConflictTests
             var request = CreateRequest();
 
             var first = await client.PostAsJsonAsync(
-                "/api/orders", request);
+                "/api/v1/orders", request);
 
             Assert.Equal(
                 HttpStatusCode.Created,
                 first.StatusCode);
 
             var second = await client.PostAsJsonAsync(
-                "/api/orders", request);
+                "/api/v1/orders", request);
 
             Assert.Equal(
                 HttpStatusCode.Conflict,
@@ -201,10 +201,10 @@ public class OrderConflictTests
             var request = CreateRequest();
 
             var first = await client.PostAsJsonAsync(
-                "/api/orders", request);
+                "/api/v1/orders", request);
 
             var second = await client.PostAsJsonAsync(
-                "/api/orders", request);
+                "/api/v1/orders", request);
 
             Assert.Equal(
                 HttpStatusCode.Created,

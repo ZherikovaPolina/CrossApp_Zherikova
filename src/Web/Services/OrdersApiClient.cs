@@ -14,7 +14,7 @@ public sealed class OrdersApiClient(HttpClient http)
     string sortDir = "asc",
     CancellationToken ct = default)
     {
-        string url = $"api/orders?page={page}&pageSize={pageSize}";
+        string url = $"api/v1/orders?page={page}&pageSize={pageSize}";
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -38,7 +38,7 @@ public sealed class OrdersApiClient(HttpClient http)
     CancellationToken ct = default)
     {
         using var response = await http.GetAsync(
-            $"api/orders/{Uri.EscapeDataString(id)}", ct);
+            $"api/v1/orders/{Uri.EscapeDataString(id)}", ct);
 
         await EnsureSuccessAsync(response, ct);
 
@@ -51,7 +51,7 @@ public sealed class OrdersApiClient(HttpClient http)
     CancellationToken ct = default)
     {
         using var response = await http.GetAsync(
-            $"api/orders/{Uri.EscapeDataString(id)}/total", ct);
+            $"api/v1/orders/{Uri.EscapeDataString(id)}/total", ct);
 
         await EnsureSuccessAsync(response, ct);
 
@@ -65,7 +65,7 @@ public sealed class OrdersApiClient(HttpClient http)
     {
         return SendAsync(
             HttpMethod.Post,
-            "api/orders",
+            "api/v1/orders",
             ToRequest(model),
             ct);
     }
@@ -77,7 +77,7 @@ public sealed class OrdersApiClient(HttpClient http)
     {
         return SendAsync(
             HttpMethod.Put,
-            $"api/orders/{Uri.EscapeDataString(id)}",
+            $"api/v1/orders/{Uri.EscapeDataString(id)}",
             ToRequest(model),
             ct);
     }
@@ -89,7 +89,7 @@ public sealed class OrdersApiClient(HttpClient http)
         try
         {
             using var response = await http.DeleteAsync(
-                $"api/orders/{Uri.EscapeDataString(id)}", ct);
+                $"api/v1/orders/{Uri.EscapeDataString(id)}", ct);
 
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);

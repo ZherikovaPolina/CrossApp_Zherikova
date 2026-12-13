@@ -10,8 +10,8 @@ public static class OrderEndpoints
 {
     public static void MapOrders(this WebApplication app)
     {
-        var group = app.MapGroup("/api/orders")
-            .WithTags("Orders");
+        var group = app.MapGroup("/api/v1/orders")
+    .WithTags("Orders");
 
         // GET: список замовлень із пагінацією, пошуком та сортуванням
         group.MapGet("/", async (
@@ -151,7 +151,7 @@ public static class OrderEndpoints
             await store.AddAsync(order, ct);
 
             return Results.Created(
-    $"/api/orders/{order.Id}",
+    $"/api/v1/orders/{order.Id}",
     OrderMapper.FromDomain(order));
         })
         .AddEndpointFilter<ValidationFilter<SaveOrderRequest>>()
