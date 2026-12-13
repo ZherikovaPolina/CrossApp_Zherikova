@@ -75,68 +75,68 @@ public static class MixedCsvImporter
                     break;
 
                 case "O":
-    if (parts.Length != 7)
-    {
-        errors.Add(
-            $"рядок {number}: для Order потрібно 7 колонок");
-        continue;
-    }
+                    if (parts.Length != 7)
+                    {
+                        errors.Add(
+                            $"рядок {number}: для Order потрібно 7 колонок");
+                        continue;
+                    }
 
-    if (string.IsNullOrWhiteSpace(parts[1]) ||
-        string.IsNullOrWhiteSpace(parts[2]) ||
-        string.IsNullOrWhiteSpace(parts[3]) ||
-        string.IsNullOrWhiteSpace(parts[4]))
-    {
-        errors.Add(
-            $"рядок {number}: дані замовлення не можуть бути порожніми");
-        continue;
-    }
+                    if (string.IsNullOrWhiteSpace(parts[1]) ||
+                        string.IsNullOrWhiteSpace(parts[2]) ||
+                        string.IsNullOrWhiteSpace(parts[3]) ||
+                        string.IsNullOrWhiteSpace(parts[4]))
+                    {
+                        errors.Add(
+                            $"рядок {number}: дані замовлення не можуть бути порожніми");
+                        continue;
+                    }
 
-    if (!decimal.TryParse(
-            parts[5],
-            NumberStyles.Number,
-            CultureInfo.InvariantCulture,
-            out decimal orderPrice))
-    {
-        errors.Add(
-            $"рядок {number}: ціна '{parts[5]}' не є коректним числом");
-        continue;
-    }
+                    if (!decimal.TryParse(
+                            parts[5],
+                            NumberStyles.Number,
+                            CultureInfo.InvariantCulture,
+                            out decimal orderPrice))
+                    {
+                        errors.Add(
+                            $"рядок {number}: ціна '{parts[5]}' не є коректним числом");
+                        continue;
+                    }
 
-    if (orderPrice < 0)
-    {
-        errors.Add(
-            $"рядок {number}: ціна не може бути від'ємною");
-        continue;
-    }
+                    if (orderPrice < 0)
+                    {
+                        errors.Add(
+                            $"рядок {number}: ціна не може бути від'ємною");
+                        continue;
+                    }
 
-    if (!int.TryParse(parts[6], out int quantity))
-    {
-        errors.Add(
-            $"рядок {number}: кількість '{parts[6]}' не є цілим числом");
-        continue;
-    }
+                    if (!int.TryParse(parts[6], out int quantity))
+                    {
+                        errors.Add(
+                            $"рядок {number}: кількість '{parts[6]}' не є цілим числом");
+                        continue;
+                    }
 
-    if (quantity <= 0)
-    {
-        errors.Add(
-            $"рядок {number}: кількість повинна бути більшою за 0");
-        continue;
-    }
+                    if (quantity <= 0)
+                    {
+                        errors.Add(
+                            $"рядок {number}: кількість повинна бути більшою за 0");
+                        continue;
+                    }
 
-    OrderLineDto orderLine = new(
-        parts[3],
-        parts[4],
-        orderPrice,
-        quantity);
+                    OrderLineDto orderLine = new(
+                        parts[3],
+                        parts[4],
+                        orderPrice,
+                        quantity);
 
-    results.Add(new OrderDto(
-        parts[1],
-        parts[2],
-        OrderStatus.Draft,
-        new List<OrderLineDto> { orderLine }));
+                    results.Add(new OrderDto(
+                        parts[1],
+                        parts[2],
+                        OrderStatus.Draft,
+                        new List<OrderLineDto> { orderLine }));
 
-    break;
+                    break;
 
                 default:
                     errors.Add(

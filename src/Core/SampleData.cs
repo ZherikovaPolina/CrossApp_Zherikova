@@ -141,7 +141,7 @@ public static class SampleData
         orders.Add(order15);
 
         return orders.AsReadOnly();
-    }       
+    }
 
     public static IReadOnlyList<Product> Products()
     {

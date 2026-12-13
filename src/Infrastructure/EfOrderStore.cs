@@ -43,49 +43,49 @@ public sealed class EfOrderStore(AppDbContext db) : IOrderStore
             ? null
             : ToDomain(row);
     }
-// Додавання замовлення
-public async Task AddAsync(
-    Order item,
-    CancellationToken cancellationToken = default)
-{
-    ArgumentNullException.ThrowIfNull(item);
+    // Додавання замовлення
+    public async Task AddAsync(
+        Order item,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
 
-    bool exists = await _db.Orders
-        .AnyAsync(
-            x => x.Id == item.Id,
+        bool exists = await _db.Orders
+            .AnyAsync(
+                x => x.Id == item.Id,
+                cancellationToken);
+
+        if (exists)
+        {
+            throw new DomainException(
+                $"Замовлення з id={item.Id} уже існує.");
+        }
+
+        _db.Orders.Add(ToRow(item));
+
+        await SaveChangesWithConflictHandlingAsync(
             cancellationToken);
-
-    if (exists)
-    {
-        throw new DomainException(
-            $"Замовлення з id={item.Id} уже існує.");
     }
 
-    _db.Orders.Add(ToRow(item));
-
-    await SaveChangesWithConflictHandlingAsync(
-        cancellationToken);
-}
-
-// Збереження змін з обробкою конфліктів унікальності
-private async Task SaveChangesWithConflictHandlingAsync(
-    CancellationToken cancellationToken)
-{
-    try
+    // Збереження змін з обробкою конфліктів унікальності
+    private async Task SaveChangesWithConflictHandlingAsync(
+        CancellationToken cancellationToken)
     {
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+            when (ex.InnerException is SqliteException sqliteException
+                && sqliteException.SqliteErrorCode == 19
+                && (sqliteException.SqliteExtendedErrorCode == 1555
+                    || sqliteException.SqliteExtendedErrorCode == 2067))
+        {
+            throw new DomainException(
+                "Запис із таким унікальним ідентифікатором уже існує.",
+                ex);
+        }
     }
-    catch (DbUpdateException ex)
-        when (ex.InnerException is SqliteException sqliteException
-            && sqliteException.SqliteErrorCode == 19
-            && (sqliteException.SqliteExtendedErrorCode == 1555
-                || sqliteException.SqliteExtendedErrorCode == 2067))
-    {
-        throw new DomainException(
-            "Запис із таким унікальним ідентифікатором уже існує.",
-            ex);
-    }
-}
 
     // Оновлення замовлення
     public async Task UpdateAsync(
