@@ -65,7 +65,7 @@ group.MapGet("/", async (
             });
     }
     // TEMP: перевірка скасування запиту
-await Task.Delay(5000, ct);
+await Task.Delay(1000, ct);
 
     var orders = await store.ListAsync(ct);
 
@@ -130,7 +130,7 @@ await Task.Delay(5000, ct);
             CancellationToken ct) =>
         {
             // TEMP: перевірка скасування запиту
-await Task.Delay(5000, ct);
+await Task.Delay(1000, ct);
             var order = await store.GetByIdAsync(id, ct);
 
             return order is null
